@@ -5,7 +5,8 @@
   "private": true,
   "scripts": {
     "start": "node server/index.js",
-    "test": "node --test"
+    "test": "node --test",
+    "benchmark": "node benchmarks/run.js"
   },
   "engines": {
     "node": ">=22.5"
