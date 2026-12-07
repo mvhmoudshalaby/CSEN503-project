@@ -102,31 +102,49 @@ async function route(socket, message, context) {
         throw new RequestError('Recipient does not exist');
     }
 
-    const timestamp = Date.now();
-    db.prepare(`
+    const insertResult = db.prepare(`
         INSERT INTO messages (id, sender, recipient, gid, body, ts)
         VALUES (?, ?, ?, NULL, ?, ?)
+        ON CONFLICT (sender, id) DO NOTHING
     `).run(
         message.id,
         socket.user,
         recipient,
         message.payload,
-        timestamp
+        Date.now()
     );
 
     const row = db.prepare(
         'SELECT * FROM messages WHERE sender = ? AND id = ?'
     ).get(socket.user, message.id);
+
+    if (
+        row.body !== message.payload ||
+        row.recipient !== recipient ||
+        row.gid !== null
+    ) {
+        throw new RequestError(
+            'Message ID is already used for a different message'
+        );
+    }
+
     const acceptedMessage = messageFromRow(row);
 
-    for (const client of context.sockets) {
-        if (
-            client.user === socket.user ||
-            client.user === recipient
-        ) {
-            context.send(client, acceptedMessage);
+    if (insertResult.changes > 0) {
+        for (const client of context.sockets) {
+            if (
+                client.user === socket.user ||
+                client.user === recipient
+            ) {
+                context.send(client, acceptedMessage);
+            }
         }
     }
+
+    context.send(socket, frame('ack', {}, {
+        id: message.id,
+        seq: row.seq
+    }));
 }
 
 function handle(socket, message, context) {

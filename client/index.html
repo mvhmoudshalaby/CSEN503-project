@@ -277,6 +277,10 @@
                     displayMessage(message);
                 }
 
+                if (message.type === 'ack') {
+                    authNotice.textContent = `Message ${message.id} saved`;
+                }
+
                 if (message.type === 'ready') {
                     clientId = message.payload.name;
                     localStorage.setItem(
