@@ -1,0 +1,303 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>PulseChat</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #0f172a;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: auto;
+            padding: 20px;
+        }
+
+        h1 {
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+        }
+
+        .status-panel {
+            background: #1e293b;
+            padding: 16px;
+            border-radius: 12px;
+            margin: 20px 0;
+        }
+
+        #status {
+            color: #f59e0b;
+            font-weight: bold;
+        }
+
+        #messages {
+            height: 45vh;
+            overflow-y: auto;
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 15px;
+        }
+
+        .message {
+            background: #334155;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            max-width: 85%;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+
+        .own-message {
+            background: #0f766e;
+            margin-left: auto;
+        }
+
+        .sender {
+            font-size: 12px;
+            color: #cbd5e1;
+            margin-bottom: 6px;
+        }
+
+        form {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        textarea {
+            flex: 1;
+            min-width: 0;
+            resize: vertical;
+            padding: 12px;
+            border: 1px solid #475569;
+            border-radius: 10px;
+            background: #1e293b;
+            color: white;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 12px 20px;
+            background: #14b8a6;
+            color: #042f2e;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>PulseChat</h1>
+
+        <p class="subtitle">
+            CSEN 503 — Real-Time Messaging
+        </p>
+
+        <div class="status-panel">
+
+            <p>
+                Status:
+                <span id="status">Connecting...</span>
+            </p>
+
+            <p>
+                Active connections:
+                <strong id="count">0</strong>
+            </p>
+
+        </div>
+
+        <div id="messages"></div>
+
+        <form id="messageForm">
+
+            <textarea
+                id="messageInput"
+                placeholder="Type your message..."
+                rows="2"
+                maxlength="4000"
+                required></textarea>
+
+            <button id="sendButton" disabled>
+                Send
+            </button>
+
+        </form>
+
+    </div>
+
+    <script>
+
+        const statusElement =
+            document.getElementById('status');
+
+        const countElement =
+            document.getElementById('count');
+
+        const messagesElement =
+            document.getElementById('messages');
+
+        const messageInput =
+            document.getElementById('messageInput');
+
+        const sendButton =
+            document.getElementById('sendButton');
+
+        let socket;
+        let clientId;
+        let reconnectTimer;
+
+        // Connect to the same server that served the page
+        function connect() {
+
+            const protocol =
+                location.protocol === 'https:'
+                    ? 'wss:'
+                    : 'ws:';
+
+            socket = new WebSocket(
+                `${protocol}//${location.host}`
+            );
+
+            statusElement.textContent = 'Connecting...';
+            statusElement.style.color = '#f59e0b';
+
+            // Connection established
+            socket.onopen = () => {
+
+                statusElement.textContent = 'Connected';
+                statusElement.style.color = '#2dd4bf';
+
+                sendButton.disabled = false;
+            };
+
+            // Receive data from the server
+            socket.onmessage = (event) => {
+
+                const message = JSON.parse(event.data);
+
+                if (message.type === 'welcome') {
+                    clientId = message.id;
+                }
+
+                if (message.type === 'connections') {
+                    countElement.textContent = message.count;
+                }
+
+                if (message.type === 'message') {
+                    displayMessage(message);
+                }
+            };
+
+            // Reconnect automatically after disconnection
+            socket.onclose = () => {
+
+                statusElement.textContent = 'Disconnected';
+                statusElement.style.color = '#f87171';
+
+                countElement.textContent = '—';
+                sendButton.disabled = true;
+
+                clearTimeout(reconnectTimer);
+
+                reconnectTimer = setTimeout(connect, 1500);
+            };
+
+            socket.onerror = () => {
+                socket.close();
+            };
+        }
+
+        // Display received messages safely
+        function displayMessage(message) {
+
+            const bubble = document.createElement('div');
+            bubble.className = 'message';
+
+            const isOwnMessage =
+                message.sender === clientId;
+
+            if (isOwnMessage) {
+                bubble.classList.add('own-message');
+            }
+
+            const sender = document.createElement('div');
+            sender.className = 'sender';
+
+            sender.textContent = isOwnMessage
+                ? 'You'
+                : 'Client ' + message.sender.slice(0, 6);
+
+            const content = document.createElement('div');
+            content.textContent = message.payload;
+
+            bubble.appendChild(sender);
+            bubble.appendChild(content);
+
+            messagesElement.appendChild(bubble);
+
+            messagesElement.scrollTop =
+                messagesElement.scrollHeight;
+        }
+
+        // Send a message without refreshing the page
+        document.getElementById('messageForm')
+            .addEventListener('submit', (event) => {
+
+                event.preventDefault();
+
+                const text = messageInput.value;
+
+                if (
+                    !text.trim() ||
+                    !socket ||
+                    socket.readyState !== WebSocket.OPEN
+                ) {
+                    return;
+                }
+
+                socket.send(JSON.stringify({
+                    type: 'message',
+                    payload: text
+                }));
+
+                messageInput.value = '';
+                messageInput.focus();
+            });
+
+        // Start the connection
+        connect();
+
+    </script>
+
+</body>
+</html>
