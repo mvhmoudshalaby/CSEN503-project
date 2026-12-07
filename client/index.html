@@ -1,632 +1,99 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#102b3b">
     <title>PulseChat</title>
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            background: #0f172a;
-            color: white;
-            font-family: Arial, sans-serif;
-        }
-
-        .container {
-            max-width: 700px;
-            margin: auto;
-            padding: 20px;
-        }
-
-        h1 {
-            margin-bottom: 8px;
-        }
-
-        .subtitle {
-            color: #94a3b8;
-        }
-
-        .status-panel {
-            background: #1e293b;
-            padding: 16px;
-            border-radius: 12px;
-            margin: 20px 0;
-        }
-
-        #status {
-            color: #f59e0b;
-            font-weight: bold;
-        }
-
-        #messages {
-            height: 45vh;
-            overflow-y: auto;
-            background: #1e293b;
-            border-radius: 12px;
-            padding: 15px;
-        }
-
-        .message {
-            background: #334155;
-            padding: 12px;
-            border-radius: 10px;
-            margin-bottom: 12px;
-            max-width: 85%;
-            overflow-wrap: anywhere;
-            white-space: pre-wrap;
-        }
-
-        .own-message {
-            background: #0f766e;
-            margin-left: auto;
-        }
-
-        .sender {
-            font-size: 12px;
-            color: #cbd5e1;
-            margin-bottom: 6px;
-        }
-
-        form {
-            display: flex;
-            gap: 10px;
-            margin-top: 15px;
-        }
-
-        textarea {
-            flex: 1;
-            min-width: 0;
-            resize: vertical;
-            padding: 12px;
-            border: 1px solid #475569;
-            border-radius: 10px;
-            background: #1e293b;
-            color: white;
-            font-size: 16px;
-        }
-
-        button {
-            padding: 12px 20px;
-            background: #14b8a6;
-            color: #042f2e;
-            font-weight: bold;
-            border: none;
-            border-radius: 10px;
-            cursor: pointer;
-        }
-
-        button:disabled {
-            opacity: 0.4;
-            cursor: not-allowed;
-        }
-    </style>
+    <link rel="stylesheet" href="/styles.css">
 </head>
-
 <body>
-
-    <div class="container">
-
-        <h1>PulseChat</h1>
-
-        <p class="subtitle">
-            CSEN 503 — Real-Time Messaging
-        </p>
-
-        <div class="status-panel">
-
-            <p>
-                Status:
-                <span id="status">Connecting...</span>
-            </p>
-
-            <p>
-                Active connections:
-                <strong id="count">0</strong>
-            </p>
-
-            <label for="protocol">Protocol:</label>
+    <header class="topbar">
+        <a class="brand" href="/">PulseChat</a>
+        <span id="connectionStatus" class="connection-indicator"
+              data-state="disconnected">Connecting</span>
+        <span class="connection-count">
+            Active connections: <strong id="connectionCount">0</strong>
+        </span>
+        <label for="protocol">
+            Protocol
             <select id="protocol">
                 <option value="json">JSON envelope</option>
                 <option value="pipe">Length-prefixed</option>
             </select>
+        </label>
+    </header>
 
-            <p>
-                <input id="username" placeholder="Username" maxlength="24"
-                       autocomplete="username">
-                <input id="password" type="password" placeholder="Password"
-                       maxlength="128" autocomplete="current-password">
+    <main class="app-shell">
+        <section id="loginPanel" class="login-panel">
+            <h1>Welcome to PulseChat</h1>
+            <p>Sign in or create an account to start messaging.</p>
+            <label class="field" for="username">
+                Username
+                <input id="username" autocomplete="username"
+                       maxlength="24" required>
+            </label>
+            <label class="field" for="password">
+                Password
+                <input id="password" type="password"
+                       autocomplete="current-password"
+                       minlength="6" maxlength="128" required>
+            </label>
+            <div class="login-actions">
                 <button id="loginButton" type="button">Sign in</button>
                 <button id="registerButton" type="button">Register</button>
-                <button id="logoutButton" type="button" hidden>Sign out</button>
-            </p>
-            <p id="authNotice" role="alert"></p>
+            </div>
+        </section>
 
-        </div>
+        <section id="chat" hidden>
+            <aside class="sidebar">
+                <div class="identity-row">
+                    <span id="identity">Signed out</span>
+                    <button id="logoutButton" type="button">Sign out</button>
+                </div>
 
-        <div>
-            <label for="destinationType">Send to:</label>
-            <select id="destinationType" disabled>
-                <option value="user">User</option>
-                <option value="group">Group</option>
-            </select>
-            <span id="directDestination">
-                <input id="recipient" list="users" placeholder="Username"
-                       maxlength="24" disabled>
-                <datalist id="users"></datalist>
-            </span>
-            <span id="groupDestination" hidden>
-                <select id="groupSelect" disabled></select>
-                <button id="newGroupButton" type="button" disabled>
-                    Create group
-                </button>
-            </span>
-        </div>
+                <div class="conversation-heading">
+                    <h2>Conversations</h2>
+                    <button id="newGroupButton" type="button"
+                            aria-label="Create a group">+</button>
+                </div>
+                <nav id="contacts" class="contacts"
+                     aria-label="Conversations"></nav>
 
-        <div id="groupEditor" hidden>
-            <input id="groupName" placeholder="Group name" maxlength="60">
-            <div id="groupMembers"></div>
-            <button id="createGroupButton" type="button">
-                Save group
-            </button>
-        </div>
+                <section id="groupEditor" class="group-editor" hidden>
+                    <label class="field" for="groupName">
+                        Group name
+                        <input id="groupName" maxlength="60">
+                    </label>
+                    <div id="groupMembers"></div>
+                    <button id="createGroupButton" type="button">
+                        Create group
+                    </button>
+                </section>
+            </aside>
 
-        <div id="messages"></div>
+            <section class="conversation" aria-label="Selected conversation">
+                <header class="conversation-header">
+                    <div>
+                        <p id="conversationType">Choose a conversation</p>
+                        <h2 id="conversationTitle">No conversation selected</h2>
+                    </div>
+                </header>
+                <div id="messages" aria-live="polite"></div>
+                <form id="compose">
+                    <textarea id="body" rows="2" maxlength="4000"
+                              placeholder="Write a message..."
+                              aria-label="Message" required></textarea>
+                    <button id="sendButton" type="submit">Send</button>
+                </form>
+            </section>
+        </section>
 
-        <form id="messageForm">
-
-            <textarea
-                id="messageInput"
-                placeholder="Type your message..."
-                rows="2"
-                maxlength="4000"
-                required></textarea>
-
-            <button id="sendButton" disabled>
-                Send
-            </button>
-
-        </form>
-
-    </div>
+        <p id="notice" role="alert" aria-live="polite"></p>
+    </main>
 
     <script src="/codec.js"></script>
-    <script>
-
-        const statusElement =
-            document.getElementById('status');
-
-        const countElement =
-            document.getElementById('count');
-
-        const messagesElement =
-            document.getElementById('messages');
-
-        const messageInput =
-            document.getElementById('messageInput');
-
-        const sendButton =
-            document.getElementById('sendButton');
-
-        const protocolSelector =
-            document.getElementById('protocol');
-
-        const usernameInput =
-            document.getElementById('username');
-
-        const passwordInput =
-            document.getElementById('password');
-
-        const recipientInput =
-            document.getElementById('recipient');
-
-        const destinationType =
-            document.getElementById('destinationType');
-
-        const groupSelect =
-            document.getElementById('groupSelect');
-
-        const groupEditor =
-            document.getElementById('groupEditor');
-
-        const groupNameInput =
-            document.getElementById('groupName');
-
-        const groupMembers =
-            document.getElementById('groupMembers');
-
-        const authNotice =
-            document.getElementById('authNotice');
-
-        const loginButton =
-            document.getElementById('loginButton');
-
-        const registerButton =
-            document.getElementById('registerButton');
-
-        const logoutButton =
-            document.getElementById('logoutButton');
-
-        let protocolName =
-            localStorage.getItem('pulsechat-protocol') || 'json';
-
-        protocolSelector.value = protocolName;
-
-        let socket;
-        let clientId = localStorage.getItem('pulsechat-user') || '';
-        let connectedAndReady = false;
-        let reconnectTimer;
-        const receivedMessages = new Map();
-
-        sendButton.disabled = !clientId;
-        recipientInput.disabled = !clientId;
-        destinationType.disabled = !clientId;
-        groupSelect.disabled = !clientId;
-        document.getElementById('newGroupButton').disabled = !clientId;
-
-        // Connect to the same server that served the page
-        function connect() {
-
-            const protocol =
-                location.protocol === 'https:'
-                    ? 'wss:'
-                    : 'ws:';
-
-            socket = new WebSocket(
-                `${protocol}//${location.host}/?protocol=${protocolName}`
-            );
-
-            statusElement.textContent = 'Connecting...';
-            statusElement.style.color = '#f59e0b';
-
-            // Connection established
-            socket.onopen = () => {
-
-                statusElement.textContent = 'Connected';
-                statusElement.style.color = '#2dd4bf';
-
-                const token = localStorage.getItem('pulsechat-token');
-                if (token) {
-                    socket.send(Codec.encode(
-                        Codec.frame('resume', { token: token }),
-                        protocolName
-                    ));
-                }
-            };
-
-            // Receive data from the server
-            socket.onmessage = (event) => {
-
-                const message = Codec.decode(event.data, protocolName);
-
-                if (message.type === 'connections') {
-                    countElement.textContent = message.payload.count;
-                }
-
-                if (message.type === 'message') {
-                    displayMessage(message);
-                }
-
-                if (message.type === 'ack') {
-                    const queued = readOutbox(clientId);
-                    writeOutbox(
-                        clientId,
-                        queued.filter(item => item.id !== message.id)
-                    );
-                    authNotice.textContent = 'Message saved';
-                }
-
-                if (message.type === 'ready') {
-                    clientId = message.payload.name;
-                    connectedAndReady = true;
-                    localStorage.setItem('pulsechat-user', clientId);
-                    localStorage.setItem(
-                        'pulsechat-token',
-                        message.payload.token
-                    );
-                    authNotice.textContent = `Signed in as ${clientId}`;
-                    sendButton.disabled = false;
-                    recipientInput.disabled = false;
-                    destinationType.disabled = false;
-                    groupSelect.disabled = false;
-                    document.getElementById('newGroupButton').disabled = false;
-                    loginButton.hidden = true;
-                    registerButton.hidden = true;
-                    logoutButton.hidden = false;
-                    sendPendingMessages();
-                }
-
-                if (message.type === 'history') {
-                    for (const savedMessage of message.payload) {
-                        displayMessage(savedMessage);
-                    }
-                }
-
-                if (message.type === 'directory') {
-                    const users = document.getElementById('users');
-                    users.replaceChildren();
-                    for (const name of message.payload.users) {
-                        const option = document.createElement('option');
-                        option.value = name;
-                        users.appendChild(option);
-                    }
-
-                    groupSelect.replaceChildren();
-                    for (const group of message.payload.groups) {
-                        const option = document.createElement('option');
-                        option.value = group.id;
-                        option.textContent = group.name;
-                        groupSelect.appendChild(option);
-                    }
-
-                    groupMembers.replaceChildren();
-                    for (const name of message.payload.users) {
-                        if (name === clientId) {
-                            continue;
-                        }
-
-                        const label = document.createElement('label');
-                        const checkbox = document.createElement('input');
-                        checkbox.type = 'checkbox';
-                        checkbox.value = name;
-                        label.append(checkbox, document.createTextNode(name));
-                        groupMembers.appendChild(label);
-                    }
-                }
-
-                if (message.type === 'error') {
-                    authNotice.textContent = message.payload.message;
-                    if (message.payload.message === 'Invalid session') {
-                        localStorage.removeItem('pulsechat-token');
-                        localStorage.removeItem('pulsechat-user');
-                        clientId = '';
-                        connectedAndReady = false;
-                        sendButton.disabled = true;
-                        recipientInput.disabled = true;
-                        destinationType.disabled = true;
-                        groupSelect.disabled = true;
-                    }
-                }
-            };
-
-            // Reconnect automatically after disconnection
-            socket.onclose = () => {
-
-                statusElement.textContent = 'Disconnected';
-                statusElement.style.color = '#f87171';
-
-                countElement.textContent = '—';
-                connectedAndReady = false;
-                sendButton.disabled = !clientId;
-                recipientInput.disabled = !clientId;
-                destinationType.disabled = !clientId;
-                groupSelect.disabled = !clientId;
-                document.getElementById('newGroupButton').disabled =
-                    !clientId;
-
-                clearTimeout(reconnectTimer);
-
-                reconnectTimer = setTimeout(connect, 1500);
-            };
-
-            socket.onerror = () => {
-                socket.close();
-            };
-        }
-
-        // Display received messages safely
-        function displayMessage(message) {
-
-            const key = `${message.sender}:${message.id}`;
-            if (receivedMessages.has(key)) {
-                return;
-            }
-
-            receivedMessages.set(key, message);
-            messagesElement.replaceChildren();
-
-            const orderedMessages = [...receivedMessages.values()]
-                .sort((left, right) => left.seq - right.seq);
-
-            for (const item of orderedMessages) {
-                const bubble = document.createElement('div');
-                bubble.className = 'message';
-
-                const isOwnMessage =
-                    item.sender === clientId;
-
-                if (isOwnMessage) {
-                    bubble.classList.add('own-message');
-                }
-
-                const sender = document.createElement('div');
-                sender.className = 'sender';
-
-                sender.textContent = isOwnMessage
-                    ? 'You'
-                    : item.sender;
-
-                const content = document.createElement('div');
-                content.textContent = item.payload;
-
-                bubble.appendChild(sender);
-                bubble.appendChild(content);
-
-                messagesElement.appendChild(bubble);
-            }
-
-            messagesElement.scrollTop =
-                messagesElement.scrollHeight;
-        }
-
-        function createMessageId() {
-            const bytes = crypto.getRandomValues(new Uint8Array(16));
-            return Array.from(
-                bytes,
-                byte => byte.toString(16).padStart(2, '0')
-            ).join('');
-        }
-
-        function outboxKey(name) {
-            return `pulsechat-outbox:${name}`;
-        }
-
-        function readOutbox(name) {
-            const saved = localStorage.getItem(outboxKey(name));
-            return saved ? JSON.parse(saved) : [];
-        }
-
-        function writeOutbox(name, messages) {
-            localStorage.setItem(outboxKey(name), JSON.stringify(messages));
-        }
-
-        function sendPendingMessages() {
-            for (const item of readOutbox(clientId)) {
-                socket.send(Codec.encode(
-                    Codec.frame('send', item.payload, {
-                        id: item.id,
-                        recipient: item.recipient || '',
-                        groupId: item.groupId || ''
-                    }),
-                    protocolName
-                ));
-            }
-        }
-
-        // Send a message without refreshing the page
-        document.getElementById('messageForm')
-            .addEventListener('submit', (event) => {
-
-                event.preventDefault();
-
-                const text = messageInput.value;
-                const isGroup = destinationType.value === 'group';
-                const destination = isGroup
-                    ? groupSelect.value
-                    : recipientInput.value.trim().toLowerCase();
-
-                if (
-                    !text.trim() ||
-                    !clientId ||
-                    !destination
-                ) {
-                    return;
-                }
-
-                const queuedMessage = {
-                    id: createMessageId(),
-                    recipient: isGroup ? '' : destination,
-                    groupId: isGroup ? destination : '',
-                    payload: text
-                };
-                const queued = readOutbox(clientId);
-                queued.push(queuedMessage);
-                writeOutbox(clientId, queued);
-
-                if (
-                    connectedAndReady &&
-                    socket &&
-                    socket.readyState === WebSocket.OPEN
-                ) {
-                    socket.send(Codec.encode(
-                        Codec.frame('send', text, {
-                            id: queuedMessage.id,
-                            recipient: queuedMessage.recipient,
-                            groupId: queuedMessage.groupId
-                        }),
-                        protocolName
-                    ));
-                    authNotice.textContent = 'Sending message...';
-                } else {
-                    authNotice.textContent =
-                        'Message queued; it will send when reconnected';
-                }
-
-                messageInput.value = '';
-                messageInput.focus();
-            });
-
-        destinationType.addEventListener('change', () => {
-            const isGroup = destinationType.value === 'group';
-            document.getElementById('directDestination').hidden = isGroup;
-            document.getElementById('groupDestination').hidden = !isGroup;
-        });
-
-        document.getElementById('newGroupButton')
-            .addEventListener('click', () => {
-                groupEditor.hidden = !groupEditor.hidden;
-            });
-
-        document.getElementById('createGroupButton')
-            .addEventListener('click', () => {
-                if (!connectedAndReady || !groupNameInput.value.trim()) {
-                    authNotice.textContent =
-                        'Connect and enter a group name first';
-                    return;
-                }
-
-                const selectedMembers = [
-                    ...groupMembers.querySelectorAll('input:checked')
-                ].map(input => input.value);
-
-                socket.send(Codec.encode(
-                    Codec.frame('group_create', {
-                        name: groupNameInput.value,
-                        members: selectedMembers
-                    }),
-                    protocolName
-                ));
-                groupNameInput.value = '';
-                groupEditor.hidden = true;
-            });
-
-        function authenticate(type) {
-            if (!socket || socket.readyState !== WebSocket.OPEN) {
-                authNotice.textContent = 'Waiting for the server connection';
-                return;
-            }
-
-            socket.send(Codec.encode(
-                Codec.frame(type, {
-                    name: usernameInput.value,
-                    password: passwordInput.value
-                }),
-                protocolName
-            ));
-        }
-
-        loginButton.addEventListener('click', () => authenticate('login'));
-        registerButton.addEventListener(
-            'click',
-            () => authenticate('register')
-        );
-        logoutButton.addEventListener('click', () => {
-            localStorage.removeItem('pulsechat-token');
-            localStorage.removeItem('pulsechat-user');
-            connectedAndReady = false;
-            location.reload();
-        });
-
-        protocolSelector.addEventListener('change', () => {
-            protocolName = protocolSelector.value;
-            localStorage.setItem('pulsechat-protocol', protocolName);
-            if (socket) {
-                socket.close();
-            }
-        });
-
-        // Start the connection
-        connect();
-
-    </script>
+    <script src="/connection.js"></script>
+    <script src="/app.js"></script>
 </body>
 </html>

@@ -9,9 +9,39 @@ const { encode } = require('../protocols/codec');
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = '0.0.0.0';
+const clientFiles = {
+    '/styles.css': '../client/styles.css',
+    '/app.js': '../client/app.js',
+    '/connection.js': '../client/connection.js'
+};
 
 // Create the HTTP server
 const server = http.createServer((req, res) => {
+
+    const clientFile = clientFiles[req.url];
+    if (clientFile && req.method === 'GET') {
+        const filePath = path.join(__dirname, clientFile);
+
+        fs.readFile(filePath, (error, data) => {
+            if (error) {
+                res.writeHead(500, {
+                    'Content-Type': 'text/plain'
+                });
+                res.end('Client asset is not available.');
+                return;
+            }
+
+            const contentType = req.url.endsWith('.css')
+                ? 'text/css; charset=utf-8'
+                : 'text/javascript; charset=utf-8';
+            res.writeHead(200, {
+                'Content-Type': contentType
+            });
+            res.end(data);
+        });
+
+        return;
+    }
 
     if (req.url === '/codec.js' && req.method === 'GET') {
         const filePath = path.join(__dirname, '../protocols/codec.js');
