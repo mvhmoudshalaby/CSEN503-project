@@ -1,0 +1,14 @@
+
+{
+  "name": "pulsechat",
+  "version": "1.0.0",
+  "description": "CSEN 503 Real-Time Client-Server Messaging System",
+  "private": true,
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
+
