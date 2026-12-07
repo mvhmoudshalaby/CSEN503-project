@@ -1,6 +1,12 @@
 const { authenticate, resume, AuthenticationError } = require('./auth');
-const { db, history } = require('../storage/database');
+const {
+    db,
+    history,
+    groupsForUser,
+    transaction
+} = require('../storage/database');
 const { frame } = require('../protocols/codec');
+const { randomUUID } = require('node:crypto');
 
 class RequestError extends Error {}
 
@@ -22,7 +28,10 @@ function sendDirectory(sockets, send) {
 
     for (const socket of sockets) {
         if (socket.user) {
-            send(socket, frame('directory', { users: users }));
+            send(socket, frame('directory', {
+                users: users,
+                groups: groupsForUser(socket.user)
+            }));
         }
     }
 }
@@ -71,6 +80,68 @@ async function route(socket, message, context) {
         throw new RequestError('Sign in before sending messages');
     }
 
+    if (message.type === 'group_create') {
+        const payload = message.payload;
+
+        if (
+            !payload ||
+            typeof payload.name !== 'string' ||
+            !payload.name.trim() ||
+            payload.name.trim().length > 60 ||
+            !Array.isArray(payload.members)
+        ) {
+            throw new RequestError('Invalid group details');
+        }
+
+        const members = new Set([socket.user]);
+
+        for (const member of payload.members) {
+            if (typeof member !== 'string') {
+                throw new RequestError('Invalid group member');
+            }
+
+            const name = member.trim().toLowerCase();
+            if (!/^[a-z0-9_]{2,24}$/.test(name)) {
+                throw new RequestError('Invalid group member');
+            }
+            members.add(name);
+        }
+
+        if (members.size < 3) {
+            throw new RequestError(
+                'A group needs you and at least two other members'
+            );
+        }
+
+        const knownUsers = new Set(db.prepare(
+            'SELECT name FROM users'
+        ).all().map(row => row.name));
+
+        for (const name of members) {
+            if (!knownUsers.has(name)) {
+                throw new RequestError('Group member does not exist');
+            }
+        }
+
+        const groupId = randomUUID();
+        transaction(() => {
+            db.prepare(
+                'INSERT INTO groups (id, name) VALUES (?, ?)'
+            ).run(groupId, payload.name.trim());
+
+            const addMember = db.prepare(
+                'INSERT INTO members (gid, name) VALUES (?, ?)'
+            );
+            for (const name of members) {
+                addMember.run(groupId, name);
+            }
+        });
+
+        sendDirectory(context.sockets, context.send);
+        context.send(socket, frame('group_created', { id: groupId }));
+        return;
+    }
+
     if (message.type !== 'send') {
         throw new RequestError('Unknown operation');
     }
@@ -85,31 +156,60 @@ async function route(socket, message, context) {
         throw new RequestError('Invalid message');
     }
 
-    const recipient = message.recipient;
+    const recipientName = message.recipient || '';
+    const groupId = message.groupId || '';
 
-    if (
-        typeof recipient !== 'string' ||
-        !/^[a-z0-9_]{2,24}$/.test(recipient)
-    ) {
-        throw new RequestError('Choose a valid recipient');
+    if (Boolean(recipientName) === Boolean(groupId)) {
+        throw new RequestError('Choose one recipient or group');
     }
 
-    const recipientExists = db.prepare(
-        'SELECT 1 FROM users WHERE name = ?'
-    ).get(recipient);
+    let recipient = null;
+    let gid = null;
+    let targetNames;
 
-    if (!recipientExists) {
-        throw new RequestError('Recipient does not exist');
+    if (groupId) {
+        if (typeof groupId !== 'string') {
+            throw new RequestError('Choose a valid group');
+        }
+
+        targetNames = db.prepare(
+            'SELECT name FROM members WHERE gid = ?'
+        ).all(groupId).map(row => row.name);
+
+        if (!targetNames.includes(socket.user)) {
+            throw new RequestError('You are not a member of this group');
+        }
+
+        gid = groupId;
+    } else {
+        if (
+            typeof recipientName !== 'string' ||
+            !/^[a-z0-9_]{2,24}$/.test(recipientName)
+        ) {
+            throw new RequestError('Choose a valid recipient');
+        }
+
+        const recipientExists = db.prepare(
+            'SELECT 1 FROM users WHERE name = ?'
+        ).get(recipientName);
+
+        if (!recipientExists) {
+            throw new RequestError('Recipient does not exist');
+        }
+
+        recipient = recipientName;
+        targetNames = [socket.user, recipient];
     }
 
     const insertResult = db.prepare(`
         INSERT INTO messages (id, sender, recipient, gid, body, ts)
-        VALUES (?, ?, ?, NULL, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?)
         ON CONFLICT (sender, id) DO NOTHING
     `).run(
         message.id,
         socket.user,
         recipient,
+        gid,
         message.payload,
         Date.now()
     );
@@ -121,7 +221,7 @@ async function route(socket, message, context) {
     if (
         row.body !== message.payload ||
         row.recipient !== recipient ||
-        row.gid !== null
+        row.gid !== gid
     ) {
         throw new RequestError(
             'Message ID is already used for a different message'
@@ -132,10 +232,7 @@ async function route(socket, message, context) {
 
     if (insertResult.changes > 0) {
         for (const client of context.sockets) {
-            if (
-                client.user === socket.user ||
-                client.user === recipient
-            ) {
+            if (targetNames.includes(client.user)) {
                 context.send(client, acceptedMessage);
             }
         }

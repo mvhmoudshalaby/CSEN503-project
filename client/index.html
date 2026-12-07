@@ -153,12 +153,32 @@
 
         </div>
 
-        <p>
-            Send to:
-            <input id="recipient" list="users" placeholder="Username"
-                   maxlength="24" disabled>
-            <datalist id="users"></datalist>
-        </p>
+        <div>
+            <label for="destinationType">Send to:</label>
+            <select id="destinationType" disabled>
+                <option value="user">User</option>
+                <option value="group">Group</option>
+            </select>
+            <span id="directDestination">
+                <input id="recipient" list="users" placeholder="Username"
+                       maxlength="24" disabled>
+                <datalist id="users"></datalist>
+            </span>
+            <span id="groupDestination" hidden>
+                <select id="groupSelect" disabled></select>
+                <button id="newGroupButton" type="button" disabled>
+                    Create group
+                </button>
+            </span>
+        </div>
+
+        <div id="groupEditor" hidden>
+            <input id="groupName" placeholder="Group name" maxlength="60">
+            <div id="groupMembers"></div>
+            <button id="createGroupButton" type="button">
+                Save group
+            </button>
+        </div>
 
         <div id="messages"></div>
 
@@ -209,6 +229,21 @@
         const recipientInput =
             document.getElementById('recipient');
 
+        const destinationType =
+            document.getElementById('destinationType');
+
+        const groupSelect =
+            document.getElementById('groupSelect');
+
+        const groupEditor =
+            document.getElementById('groupEditor');
+
+        const groupNameInput =
+            document.getElementById('groupName');
+
+        const groupMembers =
+            document.getElementById('groupMembers');
+
         const authNotice =
             document.getElementById('authNotice');
 
@@ -234,6 +269,9 @@
 
         sendButton.disabled = !clientId;
         recipientInput.disabled = !clientId;
+        destinationType.disabled = !clientId;
+        groupSelect.disabled = !clientId;
+        document.getElementById('newGroupButton').disabled = !clientId;
 
         // Connect to the same server that served the page
         function connect() {
@@ -298,6 +336,9 @@
                     authNotice.textContent = `Signed in as ${clientId}`;
                     sendButton.disabled = false;
                     recipientInput.disabled = false;
+                    destinationType.disabled = false;
+                    groupSelect.disabled = false;
+                    document.getElementById('newGroupButton').disabled = false;
                     loginButton.hidden = true;
                     registerButton.hidden = true;
                     logoutButton.hidden = false;
@@ -318,6 +359,28 @@
                         option.value = name;
                         users.appendChild(option);
                     }
+
+                    groupSelect.replaceChildren();
+                    for (const group of message.payload.groups) {
+                        const option = document.createElement('option');
+                        option.value = group.id;
+                        option.textContent = group.name;
+                        groupSelect.appendChild(option);
+                    }
+
+                    groupMembers.replaceChildren();
+                    for (const name of message.payload.users) {
+                        if (name === clientId) {
+                            continue;
+                        }
+
+                        const label = document.createElement('label');
+                        const checkbox = document.createElement('input');
+                        checkbox.type = 'checkbox';
+                        checkbox.value = name;
+                        label.append(checkbox, document.createTextNode(name));
+                        groupMembers.appendChild(label);
+                    }
                 }
 
                 if (message.type === 'error') {
@@ -329,6 +392,8 @@
                         connectedAndReady = false;
                         sendButton.disabled = true;
                         recipientInput.disabled = true;
+                        destinationType.disabled = true;
+                        groupSelect.disabled = true;
                     }
                 }
             };
@@ -343,6 +408,10 @@
                 connectedAndReady = false;
                 sendButton.disabled = !clientId;
                 recipientInput.disabled = !clientId;
+                destinationType.disabled = !clientId;
+                groupSelect.disabled = !clientId;
+                document.getElementById('newGroupButton').disabled =
+                    !clientId;
 
                 clearTimeout(reconnectTimer);
 
@@ -425,7 +494,8 @@
                 socket.send(Codec.encode(
                     Codec.frame('send', item.payload, {
                         id: item.id,
-                        recipient: item.recipient
+                        recipient: item.recipient || '',
+                        groupId: item.groupId || ''
                     }),
                     protocolName
                 ));
@@ -439,18 +509,23 @@
                 event.preventDefault();
 
                 const text = messageInput.value;
+                const isGroup = destinationType.value === 'group';
+                const destination = isGroup
+                    ? groupSelect.value
+                    : recipientInput.value.trim().toLowerCase();
 
                 if (
                     !text.trim() ||
                     !clientId ||
-                    !recipientInput.value.trim()
+                    !destination
                 ) {
                     return;
                 }
 
                 const queuedMessage = {
                     id: createMessageId(),
-                    recipient: recipientInput.value.trim().toLowerCase(),
+                    recipient: isGroup ? '' : destination,
+                    groupId: isGroup ? destination : '',
                     payload: text
                 };
                 const queued = readOutbox(clientId);
@@ -465,7 +540,8 @@
                     socket.send(Codec.encode(
                         Codec.frame('send', text, {
                             id: queuedMessage.id,
-                            recipient: queuedMessage.recipient
+                            recipient: queuedMessage.recipient,
+                            groupId: queuedMessage.groupId
                         }),
                         protocolName
                     ));
@@ -477,6 +553,40 @@
 
                 messageInput.value = '';
                 messageInput.focus();
+            });
+
+        destinationType.addEventListener('change', () => {
+            const isGroup = destinationType.value === 'group';
+            document.getElementById('directDestination').hidden = isGroup;
+            document.getElementById('groupDestination').hidden = !isGroup;
+        });
+
+        document.getElementById('newGroupButton')
+            .addEventListener('click', () => {
+                groupEditor.hidden = !groupEditor.hidden;
+            });
+
+        document.getElementById('createGroupButton')
+            .addEventListener('click', () => {
+                if (!connectedAndReady || !groupNameInput.value.trim()) {
+                    authNotice.textContent =
+                        'Connect and enter a group name first';
+                    return;
+                }
+
+                const selectedMembers = [
+                    ...groupMembers.querySelectorAll('input:checked')
+                ].map(input => input.value);
+
+                socket.send(Codec.encode(
+                    Codec.frame('group_create', {
+                        name: groupNameInput.value,
+                        members: selectedMembers
+                    }),
+                    protocolName
+                ));
+                groupNameInput.value = '';
+                groupEditor.hidden = true;
             });
 
         function authenticate(type) {
