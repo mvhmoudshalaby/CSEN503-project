@@ -12,7 +12,9 @@ const HOST = '0.0.0.0';
 const clientFiles = {
     '/styles.css': '../client/styles.css',
     '/app.js': '../client/app.js',
-    '/connection.js': '../client/connection.js'
+    '/connection.js': '../client/connection.js',
+    '/metrics.js': '../metrics/dashboard.js',
+    '/dashboard': '../metrics/dashboard.html'
 };
 
 // Create the HTTP server
@@ -31,9 +33,12 @@ const server = http.createServer((req, res) => {
                 return;
             }
 
-            const contentType = req.url.endsWith('.css')
+            const extension = path.extname(clientFile);
+            const contentType = extension === '.css'
                 ? 'text/css; charset=utf-8'
-                : 'text/javascript; charset=utf-8';
+                : extension === '.html'
+                    ? 'text/html; charset=utf-8'
+                    : 'text/javascript; charset=utf-8';
             res.writeHead(200, {
                 'Content-Type': contentType
             });

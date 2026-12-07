@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PulseChat server metrics</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="/">PulseChat metrics</a>
+        <span id="dashboardStatus" class="connection-indicator"
+              data-state="disconnected">Connecting</span>
+    </header>
+    <main class="app-shell metrics-shell">
+        <h1>Live server metrics</h1>
+        <p id="dashboardNotice" role="status">
+            Sign in to PulseChat in this browser to view metrics.
+        </p>
+        <section class="metrics-grid" aria-live="polite">
+            <article class="metric-card">
+                <h2>Authenticated connections</h2>
+                <p id="activeConnections">—</p>
+            </article>
+            <article class="metric-card">
+                <h2>Accepted messages / second</h2>
+                <p id="messagesPerSecond">—</p>
+            </article>
+            <article class="metric-card">
+                <h2>Payload bytes / second</h2>
+                <p id="payloadBytesPerSecond">—</p>
+            </article>
+            <article class="metric-card">
+                <h2>Total accepted messages</h2>
+                <p id="totalMessages">—</p>
+            </article>
+        </section>
+    </main>
+    <script src="/codec.js"></script>
+    <script src="/metrics.js"></script>
+</body>
+</html>

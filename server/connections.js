@@ -3,6 +3,7 @@ const { WebSocketServer, WebSocket } = require('ws');
 const { randomUUID } = require('crypto');
 const { encode, decode, frame } = require('../protocols/codec');
 const { handle } = require('./router');
+const metrics = require('../metrics/metrics');
 
 function setupWebSockets(server) {
 
@@ -110,8 +111,25 @@ function setupWebSockets(server) {
 
     }, 4000);
 
+    const metricsTimer = setInterval(() => {
+        const activeConnections = [...wss.clients].filter(
+            socket => socket.readyState === WebSocket.OPEN && socket.user
+        ).length;
+        const snapshot = frame(
+            'metrics',
+            metrics.snapshot(activeConnections)
+        );
+
+        for (const client of wss.clients) {
+            if (client.user) {
+                send(client, snapshot);
+            }
+        }
+    }, 1000);
+
     wss.on('close', () => {
         clearInterval(heartbeat);
+        clearInterval(metricsTimer);
     });
 
     return wss;

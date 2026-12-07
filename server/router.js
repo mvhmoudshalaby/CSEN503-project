@@ -7,6 +7,7 @@ const {
 } = require('../storage/database');
 const { frame } = require('../protocols/codec');
 const { randomUUID } = require('node:crypto');
+const metrics = require('../metrics/metrics');
 
 class RequestError extends Error {}
 
@@ -231,6 +232,8 @@ async function route(socket, message, context) {
     const acceptedMessage = messageFromRow(row);
 
     if (insertResult.changes > 0) {
+        metrics.record(Buffer.byteLength(message.payload));
+
         for (const client of context.sockets) {
             if (targetNames.includes(client.user)) {
                 context.send(client, acceptedMessage);
