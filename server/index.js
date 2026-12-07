@@ -5,12 +5,34 @@ const fs = require('fs');
 const path = require('path');
 
 const setupWebSockets = require('./connections');
+const { encode } = require('../protocols/codec');
 
 const PORT = 3000;
 const HOST = '0.0.0.0';
 
 // Create the HTTP server
 const server = http.createServer((req, res) => {
+
+    if (req.url === '/codec.js' && req.method === 'GET') {
+        const filePath = path.join(__dirname, '../protocols/codec.js');
+
+        fs.readFile(filePath, (error, data) => {
+            if (error) {
+                res.writeHead(500, {
+                    'Content-Type': 'text/plain'
+                });
+                res.end('Protocol codec is not available.');
+                return;
+            }
+
+            res.writeHead(200, {
+                'Content-Type': 'text/javascript; charset=utf-8'
+            });
+            res.end(data);
+        });
+
+        return;
+    }
 
     if (req.url === '/' && req.method === 'GET') {
 

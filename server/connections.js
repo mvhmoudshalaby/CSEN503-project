@@ -1,6 +1,7 @@
 
 const { WebSocketServer, WebSocket } = require('ws');
 const { randomUUID } = require('crypto');
+const { encode, decode, frame } = require('../protocols/codec');
 
 function setupWebSockets(server) {
 
@@ -12,7 +13,7 @@ function setupWebSockets(server) {
 
     // Send data to every connected client
     function broadcast(data) {
-        const message = JSON.stringify(data);
+        const message = encode(data);
 
         for (const client of wss.clients) {
             if (client.readyState === WebSocket.OPEN) {
@@ -29,10 +30,7 @@ function setupWebSockets(server) {
 
         console.log(`Active connections: ${count}`);
 
-        broadcast({
-            type: 'connections',
-            count: count
-        });
+        broadcast(frame('connections', { count: count }));
     }
 
     // Handle new clients
@@ -51,7 +49,7 @@ function setupWebSockets(server) {
         // Receive messages from a client
         socket.on('message', (data) => {
             try {
-                const message = JSON.parse(data.toString());
+                const message = decode(data);
 
                 if (
                     message.type !== 'message' ||
@@ -65,13 +63,10 @@ function setupWebSockets(server) {
                 console.log(`Message from ${socket.id}`);
 
                 // Temporary broadcast for networking tests
-                broadcast({
-                    type: 'message',
+                broadcast(frame('message', message.payload, {
                     id: randomUUID(),
-                    sender: socket.id,
-                    payload: message.payload,
-                    timestamp: Date.now()
-                });
+                    sender: socket.id
+                }));
 
             } catch (error) {
                 console.log('Invalid message received');
@@ -90,10 +85,7 @@ function setupWebSockets(server) {
         });
 
         // Inform the client of its temporary identity
-        socket.send(JSON.stringify({
-            type: 'welcome',
-            id: socket.id
-        }));
+        socket.send(encode(frame('welcome', { id: socket.id })));
 
         updateConnections();
     });

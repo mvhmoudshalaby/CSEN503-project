@@ -155,6 +155,7 @@
 
     </div>
 
+    <script src="/codec.js"></script>
     <script>
 
         const statusElement =
@@ -203,14 +204,14 @@
             // Receive data from the server
             socket.onmessage = (event) => {
 
-                const message = JSON.parse(event.data);
+                const message = Codec.decode(event.data);
 
                 if (message.type === 'welcome') {
-                    clientId = message.id;
+                    clientId = message.payload.id;
                 }
 
                 if (message.type === 'connections') {
-                    countElement.textContent = message.count;
+                    countElement.textContent = message.payload.count;
                 }
 
                 if (message.type === 'message') {
@@ -285,10 +286,7 @@
                     return;
                 }
 
-                socket.send(JSON.stringify({
-                    type: 'message',
-                    payload: text
-                }));
+                socket.send(Codec.encode(Codec.frame('message', text)));
 
                 messageInput.value = '';
                 messageInput.focus();
@@ -298,6 +296,5 @@
         connect();
 
     </script>
-
 </body>
 </html>
