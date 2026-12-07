@@ -11,14 +11,16 @@ function setupWebSockets(server) {
         maxPayload: 65536
     });
 
-    // Send data to every connected client
-    function broadcast(data) {
-        const message = encode(data);
+    function send(socket, message) {
+        if (socket.readyState === WebSocket.OPEN) {
+            socket.send(encode(message, socket.protocolName));
+        }
+    }
 
+    // Encode separately because each client may use a different protocol.
+    function broadcast(message) {
         for (const client of wss.clients) {
-            if (client.readyState === WebSocket.OPEN) {
-                client.send(message);
-            }
+            send(client, message);
         }
     }
 
@@ -34,10 +36,21 @@ function setupWebSockets(server) {
     }
 
     // Handle new clients
-    wss.on('connection', (socket) => {
+    wss.on('connection', (socket, request) => {
+
+        const requestedProtocol = new URL(
+            request.url,
+            'http://localhost'
+        ).searchParams.get('protocol') || 'json';
+
+        if (!['json', 'pipe'].includes(requestedProtocol)) {
+            socket.close(1008, 'Unsupported protocol');
+            return;
+        }
 
         socket.id = randomUUID();
         socket.isAlive = true;
+        socket.protocolName = requestedProtocol;
 
         console.log(`Client connected: ${socket.id}`);
 
@@ -49,7 +62,7 @@ function setupWebSockets(server) {
         // Receive messages from a client
         socket.on('message', (data) => {
             try {
-                const message = decode(data);
+                const message = decode(data, socket.protocolName);
 
                 if (
                     message.type !== 'message' ||
@@ -85,7 +98,7 @@ function setupWebSockets(server) {
         });
 
         // Inform the client of its temporary identity
-        socket.send(encode(frame('welcome', { id: socket.id })));
+        send(socket, frame('welcome', { id: socket.id }));
 
         updateConnections();
     });

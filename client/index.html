@@ -134,6 +134,12 @@
                 <strong id="count">0</strong>
             </p>
 
+            <label for="protocol">Protocol:</label>
+            <select id="protocol">
+                <option value="json">JSON envelope</option>
+                <option value="pipe">Length-prefixed</option>
+            </select>
+
         </div>
 
         <div id="messages"></div>
@@ -173,6 +179,14 @@
         const sendButton =
             document.getElementById('sendButton');
 
+        const protocolSelector =
+            document.getElementById('protocol');
+
+        let protocolName =
+            localStorage.getItem('pulsechat-protocol') || 'json';
+
+        protocolSelector.value = protocolName;
+
         let socket;
         let clientId;
         let reconnectTimer;
@@ -186,7 +200,7 @@
                     : 'ws:';
 
             socket = new WebSocket(
-                `${protocol}//${location.host}`
+                `${protocol}//${location.host}/?protocol=${protocolName}`
             );
 
             statusElement.textContent = 'Connecting...';
@@ -204,7 +218,7 @@
             // Receive data from the server
             socket.onmessage = (event) => {
 
-                const message = Codec.decode(event.data);
+                const message = Codec.decode(event.data, protocolName);
 
                 if (message.type === 'welcome') {
                     clientId = message.payload.id;
@@ -286,11 +300,22 @@
                     return;
                 }
 
-                socket.send(Codec.encode(Codec.frame('message', text)));
+                socket.send(Codec.encode(
+                    Codec.frame('message', text),
+                    protocolName
+                ));
 
                 messageInput.value = '';
                 messageInput.focus();
             });
+
+        protocolSelector.addEventListener('change', () => {
+            protocolName = protocolSelector.value;
+            localStorage.setItem('pulsechat-protocol', protocolName);
+            if (socket) {
+                socket.close();
+            }
+        });
 
         // Start the connection
         connect();
