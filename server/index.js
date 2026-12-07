@@ -3,9 +3,9 @@ const http = require('http');
 const os = require('os');
 const fs = require('fs');
 const path = require('path');
+const QRCode = require('qrcode');
 
 const setupWebSockets = require('./connections');
-const { encode } = require('../protocols/codec');
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = '0.0.0.0';
@@ -17,8 +17,91 @@ const clientFiles = {
     '/dashboard': '../metrics/dashboard.html'
 };
 
+function lanUrls() {
+    return Object.values(os.networkInterfaces())
+        .flatMap(interfaces => interfaces || [])
+        .filter(network =>
+            network.family === 'IPv4' && !network.internal
+        )
+        .map(network => `http://${network.address}:${PORT}`);
+}
+
+function escapeHtml(value) {
+    return value.replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    })[character]);
+}
+
+async function createJoinPage() {
+    const addresses = lanUrls();
+    const cards = await Promise.all(addresses.map(async address => {
+        const qrCode = await QRCode.toDataURL(address, {
+            errorCorrectionLevel: 'M',
+            margin: 1,
+            width: 220
+        });
+        const safeAddress = escapeHtml(address);
+
+        return `
+            <article class="join-card">
+                <h2>Connect using this address</h2>
+                <img src="${qrCode}" alt="QR code for ${safeAddress}">
+                <a href="${safeAddress}">${safeAddress}</a>
+            </article>
+        `;
+    }));
+    const content = cards.length
+        ? cards.join('')
+        : '<p>No non-loopback IPv4 addresses are available.</p>';
+
+    return `<!doctype html>
+        <html lang="en">
+        <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Join PulseChat</title>
+            <link rel="stylesheet" href="/styles.css">
+        </head>
+        <body>
+            <header class="topbar">
+                <a class="brand" href="/">Join PulseChat</a>
+                <a class="dashboard-link" href="/">Back to chat</a>
+            </header>
+            <main class="app-shell join-shell">
+                <h1>Connect on the same local network</h1>
+                <p>Scan a QR code with a phone connected to this LAN or hotspot.</p>
+                <section class="join-grid">${content}</section>
+                <p class="network-note">
+                    If a phone cannot connect, check the private-network
+                    firewall and Wi-Fi client isolation settings.
+                </p>
+            </main>
+        </body>
+        </html>`;
+}
+
 // Create the HTTP server
 const server = http.createServer((req, res) => {
+
+    if (req.url === '/join' && req.method === 'GET') {
+        createJoinPage().then(html => {
+            res.writeHead(200, {
+                'Content-Type': 'text/html; charset=utf-8'
+            });
+            res.end(html);
+        }).catch(error => {
+            console.error('Could not generate the LAN join page:', error);
+            res.writeHead(500, {
+                'Content-Type': 'text/plain; charset=utf-8'
+            });
+            res.end('Could not generate LAN QR codes.');
+        });
+        return;
+    }
 
     const clientFile = clientFiles[req.url];
     if (clientFile && req.method === 'GET') {
@@ -110,19 +193,7 @@ server.listen(PORT, HOST, () => {
     console.log('WebSocket communication enabled.');
     console.log(`Local URL: http://localhost:${PORT}`);
 
-    const interfaces = os.networkInterfaces();
-
-    for (const name of Object.keys(interfaces)) {
-        for (const network of interfaces[name]) {
-
-            if (
-                network.family === 'IPv4' &&
-                !network.internal
-            ) {
-                console.log(
-                    `LAN URL: http://${network.address}:${PORT}`
-                );
-            }
-        }
+    for (const url of lanUrls()) {
+        console.log(`LAN URL: ${url}`);
     }
 });
