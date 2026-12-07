@@ -2,6 +2,7 @@
 const { WebSocketServer, WebSocket } = require('ws');
 const { randomUUID } = require('crypto');
 const { encode, decode, frame } = require('../protocols/codec');
+const { handle } = require('./router');
 
 function setupWebSockets(server) {
 
@@ -63,26 +64,16 @@ function setupWebSockets(server) {
         socket.on('message', (data) => {
             try {
                 const message = decode(data, socket.protocolName);
-
-                if (
-                    message.type !== 'message' ||
-                    typeof message.payload !== 'string' ||
-                    !message.payload.trim() ||
-                    message.payload.length > 4000
-                ) {
-                    return;
-                }
-
-                console.log(`Message from ${socket.id}`);
-
-                // Temporary broadcast for networking tests
-                broadcast(frame('message', message.payload, {
-                    id: randomUUID(),
-                    sender: socket.id
-                }));
+                handle(socket, message, {
+                    sockets: wss.clients,
+                    send: send
+                });
 
             } catch (error) {
-                console.log('Invalid message received');
+                console.error('Invalid WebSocket frame:', error.message);
+                send(socket, frame('error', {
+                    message: 'Invalid message envelope'
+                }));
             }
         });
 

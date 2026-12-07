@@ -10,13 +10,15 @@ const { db } = require('../storage/database');
 const scrypt = promisify(deriveKey);
 const HASH_BYTES = 64;
 
+class AuthenticationError extends Error {}
+
 function hashToken(token) {
     return createHash('sha256').update(token).digest('hex');
 }
 
 function readCredentials(payload) {
     if (!payload || typeof payload !== 'object') {
-        throw new Error('Provide a username and password');
+        throw new AuthenticationError('Provide a username and password');
     }
 
     const name = typeof payload.name === 'string'
@@ -25,7 +27,9 @@ function readCredentials(payload) {
     const password = payload.password;
 
     if (!/^[a-z0-9_]{2,24}$/.test(name)) {
-        throw new Error('Username must be 2-24 letters, numbers, or underscores');
+        throw new AuthenticationError(
+            'Username must be 2-24 letters, numbers, or underscores'
+        );
     }
 
     if (
@@ -33,7 +37,7 @@ function readCredentials(payload) {
         password.length < 6 ||
         password.length > 128
     ) {
-        throw new Error('Password must be 6-128 characters');
+        throw new AuthenticationError('Password must be 6-128 characters');
     }
 
     return { name, password };
@@ -56,7 +60,7 @@ async function authenticate(type, payload) {
                 error.code === 'ERR_SQLITE_ERROR' &&
                 error.message === 'UNIQUE constraint failed: users.name'
             ) {
-                throw new Error('Username already exists');
+                throw new AuthenticationError('Username already exists');
             }
 
             throw error;
@@ -67,7 +71,7 @@ async function authenticate(type, payload) {
         ).get(name);
 
         if (!user) {
-            throw new Error('Wrong username or password');
+            throw new AuthenticationError('Wrong username or password');
         }
 
         const suppliedHash = await scrypt(
@@ -81,10 +85,10 @@ async function authenticate(type, payload) {
             storedHash.length !== suppliedHash.length ||
             !timingSafeEqual(suppliedHash, storedHash)
         ) {
-            throw new Error('Wrong username or password');
+            throw new AuthenticationError('Wrong username or password');
         }
     } else {
-        throw new Error('Unknown authentication operation');
+        throw new AuthenticationError('Unknown authentication operation');
     }
 
     const token = randomBytes(32).toString('hex');
@@ -97,7 +101,7 @@ async function authenticate(type, payload) {
 
 function resume(token) {
     if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) {
-        throw new Error('Invalid session');
+        throw new AuthenticationError('Invalid session');
     }
 
     const session = db.prepare(
@@ -105,10 +109,10 @@ function resume(token) {
     ).get(hashToken(token));
 
     if (!session) {
-        throw new Error('Invalid session');
+        throw new AuthenticationError('Invalid session');
     }
 
     return session.name;
 }
 
-module.exports = { authenticate, resume };
+module.exports = { authenticate, resume, AuthenticationError };

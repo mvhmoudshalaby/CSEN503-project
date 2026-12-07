@@ -7,7 +7,7 @@ const path = require('path');
 const setupWebSockets = require('./connections');
 const { encode } = require('../protocols/codec');
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT || 3000);
 const HOST = '0.0.0.0';
 
 // Create the HTTP server

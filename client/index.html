@@ -140,7 +140,25 @@
                 <option value="pipe">Length-prefixed</option>
             </select>
 
+            <p>
+                <input id="username" placeholder="Username" maxlength="24"
+                       autocomplete="username">
+                <input id="password" type="password" placeholder="Password"
+                       maxlength="128" autocomplete="current-password">
+                <button id="loginButton" type="button">Sign in</button>
+                <button id="registerButton" type="button">Register</button>
+                <button id="logoutButton" type="button" hidden>Sign out</button>
+            </p>
+            <p id="authNotice" role="alert"></p>
+
         </div>
+
+        <p>
+            Send to:
+            <input id="recipient" list="users" placeholder="Username"
+                   maxlength="24" disabled>
+            <datalist id="users"></datalist>
+        </p>
 
         <div id="messages"></div>
 
@@ -182,6 +200,27 @@
         const protocolSelector =
             document.getElementById('protocol');
 
+        const usernameInput =
+            document.getElementById('username');
+
+        const passwordInput =
+            document.getElementById('password');
+
+        const recipientInput =
+            document.getElementById('recipient');
+
+        const authNotice =
+            document.getElementById('authNotice');
+
+        const loginButton =
+            document.getElementById('loginButton');
+
+        const registerButton =
+            document.getElementById('registerButton');
+
+        const logoutButton =
+            document.getElementById('logoutButton');
+
         let protocolName =
             localStorage.getItem('pulsechat-protocol') || 'json';
 
@@ -212,7 +251,13 @@
                 statusElement.textContent = 'Connected';
                 statusElement.style.color = '#2dd4bf';
 
-                sendButton.disabled = false;
+                const token = localStorage.getItem('pulsechat-token');
+                if (token) {
+                    socket.send(Codec.encode(
+                        Codec.frame('resume', { token: token }),
+                        protocolName
+                    ));
+                }
             };
 
             // Receive data from the server
@@ -231,6 +276,43 @@
                 if (message.type === 'message') {
                     displayMessage(message);
                 }
+
+                if (message.type === 'ready') {
+                    clientId = message.payload.name;
+                    localStorage.setItem(
+                        'pulsechat-token',
+                        message.payload.token
+                    );
+                    authNotice.textContent = `Signed in as ${clientId}`;
+                    sendButton.disabled = false;
+                    recipientInput.disabled = false;
+                    loginButton.hidden = true;
+                    registerButton.hidden = true;
+                    logoutButton.hidden = false;
+                }
+
+                if (message.type === 'history') {
+                    for (const savedMessage of message.payload) {
+                        displayMessage(savedMessage);
+                    }
+                }
+
+                if (message.type === 'directory') {
+                    const users = document.getElementById('users');
+                    users.replaceChildren();
+                    for (const name of message.payload.users) {
+                        const option = document.createElement('option');
+                        option.value = name;
+                        users.appendChild(option);
+                    }
+                }
+
+                if (message.type === 'error') {
+                    authNotice.textContent = message.payload.message;
+                    if (message.payload.message === 'Invalid session') {
+                        localStorage.removeItem('pulsechat-token');
+                    }
+                }
             };
 
             // Reconnect automatically after disconnection
@@ -241,6 +323,7 @@
 
                 countElement.textContent = '—';
                 sendButton.disabled = true;
+                recipientInput.disabled = true;
 
                 clearTimeout(reconnectTimer);
 
@@ -284,6 +367,14 @@
                 messagesElement.scrollHeight;
         }
 
+        function createMessageId() {
+            const bytes = crypto.getRandomValues(new Uint8Array(16));
+            return Array.from(
+                bytes,
+                byte => byte.toString(16).padStart(2, '0')
+            ).join('');
+        }
+
         // Send a message without refreshing the page
         document.getElementById('messageForm')
             .addEventListener('submit', (event) => {
@@ -295,19 +386,48 @@
                 if (
                     !text.trim() ||
                     !socket ||
-                    socket.readyState !== WebSocket.OPEN
+                    socket.readyState !== WebSocket.OPEN ||
+                    !clientId
                 ) {
                     return;
                 }
 
                 socket.send(Codec.encode(
-                    Codec.frame('message', text),
+                    Codec.frame('send', text, {
+                        id: createMessageId(),
+                        recipient: recipientInput.value.trim().toLowerCase()
+                    }),
                     protocolName
                 ));
 
                 messageInput.value = '';
                 messageInput.focus();
             });
+
+        function authenticate(type) {
+            if (!socket || socket.readyState !== WebSocket.OPEN) {
+                authNotice.textContent = 'Waiting for the server connection';
+                return;
+            }
+
+            socket.send(Codec.encode(
+                Codec.frame(type, {
+                    name: usernameInput.value,
+                    password: passwordInput.value
+                }),
+                protocolName
+            ));
+        }
+
+        loginButton.addEventListener('click', () => authenticate('login'));
+        registerButton.addEventListener(
+            'click',
+            () => authenticate('register')
+        );
+        logoutButton.addEventListener('click', () => {
+            localStorage.removeItem('pulsechat-token');
+            location.reload();
+        });
 
         protocolSelector.addEventListener('change', () => {
             protocolName = protocolSelector.value;
