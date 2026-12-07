@@ -4,7 +4,8 @@
   "description": "CSEN 503 Real-Time Client-Server Messaging System",
   "private": true,
   "scripts": {
-    "start": "node server/index.js"
+    "start": "node server/index.js",
+    "test": "node --test"
   },
   "engines": {
     "node": ">=22.5"
