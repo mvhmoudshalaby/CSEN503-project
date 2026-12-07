@@ -227,8 +227,13 @@
         protocolSelector.value = protocolName;
 
         let socket;
-        let clientId;
+        let clientId = localStorage.getItem('pulsechat-user') || '';
+        let connectedAndReady = false;
         let reconnectTimer;
+        const receivedMessages = new Map();
+
+        sendButton.disabled = !clientId;
+        recipientInput.disabled = !clientId;
 
         // Connect to the same server that served the page
         function connect() {
@@ -265,10 +270,6 @@
 
                 const message = Codec.decode(event.data, protocolName);
 
-                if (message.type === 'welcome') {
-                    clientId = message.payload.id;
-                }
-
                 if (message.type === 'connections') {
                     countElement.textContent = message.payload.count;
                 }
@@ -278,11 +279,18 @@
                 }
 
                 if (message.type === 'ack') {
-                    authNotice.textContent = `Message ${message.id} saved`;
+                    const queued = readOutbox(clientId);
+                    writeOutbox(
+                        clientId,
+                        queued.filter(item => item.id !== message.id)
+                    );
+                    authNotice.textContent = 'Message saved';
                 }
 
                 if (message.type === 'ready') {
                     clientId = message.payload.name;
+                    connectedAndReady = true;
+                    localStorage.setItem('pulsechat-user', clientId);
                     localStorage.setItem(
                         'pulsechat-token',
                         message.payload.token
@@ -293,6 +301,7 @@
                     loginButton.hidden = true;
                     registerButton.hidden = true;
                     logoutButton.hidden = false;
+                    sendPendingMessages();
                 }
 
                 if (message.type === 'history') {
@@ -315,6 +324,11 @@
                     authNotice.textContent = message.payload.message;
                     if (message.payload.message === 'Invalid session') {
                         localStorage.removeItem('pulsechat-token');
+                        localStorage.removeItem('pulsechat-user');
+                        clientId = '';
+                        connectedAndReady = false;
+                        sendButton.disabled = true;
+                        recipientInput.disabled = true;
                     }
                 }
             };
@@ -326,8 +340,9 @@
                 statusElement.style.color = '#f87171';
 
                 countElement.textContent = '—';
-                sendButton.disabled = true;
-                recipientInput.disabled = true;
+                connectedAndReady = false;
+                sendButton.disabled = !clientId;
+                recipientInput.disabled = !clientId;
 
                 clearTimeout(reconnectTimer);
 
@@ -342,30 +357,43 @@
         // Display received messages safely
         function displayMessage(message) {
 
-            const bubble = document.createElement('div');
-            bubble.className = 'message';
-
-            const isOwnMessage =
-                message.sender === clientId;
-
-            if (isOwnMessage) {
-                bubble.classList.add('own-message');
+            const key = `${message.sender}:${message.id}`;
+            if (receivedMessages.has(key)) {
+                return;
             }
 
-            const sender = document.createElement('div');
-            sender.className = 'sender';
+            receivedMessages.set(key, message);
+            messagesElement.replaceChildren();
 
-            sender.textContent = isOwnMessage
-                ? 'You'
-                : 'Client ' + message.sender.slice(0, 6);
+            const orderedMessages = [...receivedMessages.values()]
+                .sort((left, right) => left.seq - right.seq);
 
-            const content = document.createElement('div');
-            content.textContent = message.payload;
+            for (const item of orderedMessages) {
+                const bubble = document.createElement('div');
+                bubble.className = 'message';
 
-            bubble.appendChild(sender);
-            bubble.appendChild(content);
+                const isOwnMessage =
+                    item.sender === clientId;
 
-            messagesElement.appendChild(bubble);
+                if (isOwnMessage) {
+                    bubble.classList.add('own-message');
+                }
+
+                const sender = document.createElement('div');
+                sender.className = 'sender';
+
+                sender.textContent = isOwnMessage
+                    ? 'You'
+                    : item.sender;
+
+                const content = document.createElement('div');
+                content.textContent = item.payload;
+
+                bubble.appendChild(sender);
+                bubble.appendChild(content);
+
+                messagesElement.appendChild(bubble);
+            }
 
             messagesElement.scrollTop =
                 messagesElement.scrollHeight;
@@ -379,6 +407,31 @@
             ).join('');
         }
 
+        function outboxKey(name) {
+            return `pulsechat-outbox:${name}`;
+        }
+
+        function readOutbox(name) {
+            const saved = localStorage.getItem(outboxKey(name));
+            return saved ? JSON.parse(saved) : [];
+        }
+
+        function writeOutbox(name, messages) {
+            localStorage.setItem(outboxKey(name), JSON.stringify(messages));
+        }
+
+        function sendPendingMessages() {
+            for (const item of readOutbox(clientId)) {
+                socket.send(Codec.encode(
+                    Codec.frame('send', item.payload, {
+                        id: item.id,
+                        recipient: item.recipient
+                    }),
+                    protocolName
+                ));
+            }
+        }
+
         // Send a message without refreshing the page
         document.getElementById('messageForm')
             .addEventListener('submit', (event) => {
@@ -389,20 +442,38 @@
 
                 if (
                     !text.trim() ||
-                    !socket ||
-                    socket.readyState !== WebSocket.OPEN ||
-                    !clientId
+                    !clientId ||
+                    !recipientInput.value.trim()
                 ) {
                     return;
                 }
 
-                socket.send(Codec.encode(
-                    Codec.frame('send', text, {
-                        id: createMessageId(),
-                        recipient: recipientInput.value.trim().toLowerCase()
-                    }),
-                    protocolName
-                ));
+                const queuedMessage = {
+                    id: createMessageId(),
+                    recipient: recipientInput.value.trim().toLowerCase(),
+                    payload: text
+                };
+                const queued = readOutbox(clientId);
+                queued.push(queuedMessage);
+                writeOutbox(clientId, queued);
+
+                if (
+                    connectedAndReady &&
+                    socket &&
+                    socket.readyState === WebSocket.OPEN
+                ) {
+                    socket.send(Codec.encode(
+                        Codec.frame('send', text, {
+                            id: queuedMessage.id,
+                            recipient: queuedMessage.recipient
+                        }),
+                        protocolName
+                    ));
+                    authNotice.textContent = 'Sending message...';
+                } else {
+                    authNotice.textContent =
+                        'Message queued; it will send when reconnected';
+                }
 
                 messageInput.value = '';
                 messageInput.focus();
@@ -430,6 +501,8 @@
         );
         logoutButton.addEventListener('click', () => {
             localStorage.removeItem('pulsechat-token');
+            localStorage.removeItem('pulsechat-user');
+            connectedAndReady = false;
             location.reload();
         });
 
