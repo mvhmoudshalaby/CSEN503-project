@@ -128,7 +128,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 11 0 R >>
 endobj
 11 0 obj
-<< /Length 6438 >>
+<< /Length 6598 >>
 stream
 BT /F2 12 Tf 1 0 0 1 40.00 795.00 Tm (3. Performance evaluation) Tj ET
 BT /F2 11 Tf 1 0 0 1 40.00 777.00 Tm (Experiment 1: End-to-end direct latency) Tj ET
@@ -153,91 +153,131 @@ BT /F1 11 Tf 1 0 0 1 40.00 537.00 Tm (measured end-to-end latency in millisecond
 BT /F1 11 Tf 1 0 0 1 40.00 525.00 Tm (application bytes.) Tj ET
 0.92 g 40 490 62 18 re f
 0 G 0.4 w 40 490 62 18 re S
+0 g
 BT /F2 11 Tf 1 0 0 1 44.00 495.00 Tm (Protocol) Tj ET
 0.92 g 102 490 52 18 re f
 0 G 0.4 w 102 490 52 18 re S
+0 g
 BT /F2 11 Tf 1 0 0 1 106.00 495.00 Tm (Mode) Tj ET
 0.92 g 154 490 52 18 re f
 0 G 0.4 w 154 490 52 18 re S
+0 g
 BT /F2 11 Tf 1 0 0 1 158.00 495.00 Tm (Clients) Tj ET
 0.92 g 206 490 58 18 re f
 0 G 0.4 w 206 490 58 18 re S
+0 g
 BT /F2 11 Tf 1 0 0 1 210.00 495.00 Tm (Samples) Tj ET
 0.92 g 264 490 60 18 re f
 0 G 0.4 w 264 490 60 18 re S
+0 g
 BT /F2 11 Tf 1 0 0 1 268.00 495.00 Tm (Payload) Tj ET
 0.92 g 324 490 62 18 re f
 0 G 0.4 w 324 490 62 18 re S
+0 g
 BT /F2 11 Tf 1 0 0 1 328.00 495.00 Tm (Mean ms) Tj ET
 0.92 g 386 490 58 18 re f
 0 G 0.4 w 386 490 58 18 re S
+0 g
 BT /F2 11 Tf 1 0 0 1 390.00 495.00 Tm (P95 ms) Tj ET
 0.92 g 444 490 80 18 re f
 0 G 0.4 w 444 490 80 18 re S
+0 g
 BT /F2 11 Tf 1 0 0 1 448.00 495.00 Tm (Frame B) Tj ET
 0 G 0.4 w 40 472 62 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 44.00 477.00 Tm (JSON) Tj ET
 0 G 0.4 w 102 472 52 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 106.00 477.00 Tm (Direct) Tj ET
 0 G 0.4 w 154 472 52 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 158.00 477.00 Tm (4) Tj ET
 0 G 0.4 w 206 472 58 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 210.00 477.00 Tm (25) Tj ET
 0 G 0.4 w 264 472 60 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 268.00 477.00 Tm (256 bytes) Tj ET
 0 G 0.4 w 324 472 62 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 328.00 477.00 Tm (1.196) Tj ET
 0 G 0.4 w 386 472 58 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 390.00 477.00 Tm (1.886) Tj ET
 0 G 0.4 w 444 472 80 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 448.00 477.00 Tm (418) Tj ET
 0 G 0.4 w 40 454 62 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 44.00 459.00 Tm (JSON) Tj ET
 0 G 0.4 w 102 454 52 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 106.00 459.00 Tm (Group) Tj ET
 0 G 0.4 w 154 454 52 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 158.00 459.00 Tm (4) Tj ET
 0 G 0.4 w 206 454 58 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 210.00 459.00 Tm (25) Tj ET
 0 G 0.4 w 264 454 60 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 268.00 459.00 Tm (256 bytes) Tj ET
 0 G 0.4 w 324 454 62 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 328.00 459.00 Tm (1.219) Tj ET
 0 G 0.4 w 386 454 58 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 390.00 459.00 Tm (1.860) Tj ET
 0 G 0.4 w 444 454 80 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 448.00 459.00 Tm (438) Tj ET
 0 G 0.4 w 40 436 62 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 44.00 441.00 Tm (pipe) Tj ET
 0 G 0.4 w 102 436 52 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 106.00 441.00 Tm (Direct) Tj ET
 0 G 0.4 w 154 436 52 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 158.00 441.00 Tm (4) Tj ET
 0 G 0.4 w 206 436 58 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 210.00 441.00 Tm (25) Tj ET
 0 G 0.4 w 264 436 60 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 268.00 441.00 Tm (256 bytes) Tj ET
 0 G 0.4 w 324 436 62 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 328.00 441.00 Tm (1.135) Tj ET
 0 G 0.4 w 386 436 58 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 390.00 441.00 Tm (1.483) Tj ET
 0 G 0.4 w 444 436 80 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 448.00 441.00 Tm (339) Tj ET
 0 G 0.4 w 40 418 62 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 44.00 423.00 Tm (pipe) Tj ET
 0 G 0.4 w 102 418 52 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 106.00 423.00 Tm (Group) Tj ET
 0 G 0.4 w 154 418 52 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 158.00 423.00 Tm (4) Tj ET
 0 G 0.4 w 206 418 58 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 210.00 423.00 Tm (25) Tj ET
 0 G 0.4 w 264 418 60 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 268.00 423.00 Tm (256 bytes) Tj ET
 0 G 0.4 w 324 418 62 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 328.00 423.00 Tm (1.180) Tj ET
 0 G 0.4 w 386 418 58 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 390.00 423.00 Tm (1.716) Tj ET
 0 G 0.4 w 444 418 80 18 re S
+0 g
 BT /F1 11 Tf 1 0 0 1 448.00 423.00 Tm (359) Tj ET
 BT /F1 11 Tf 1 0 0 1 48.00 405.00 Tm (- In this run, pipe used 79 fewer encoded application bytes than JSON for) Tj ET
 BT /F1 11 Tf 1 0 0 1 40.00 393.00 Tm (both modes. JSON/direct averaged 1.196 ms; pipe/direct averaged 1.135 ms.) Tj ET
@@ -266,5 +306,5 @@ xref
 trailer
 << /Size 12 /Root 1 0 R >>
 startxref
-16768
+16928
 %%EOF

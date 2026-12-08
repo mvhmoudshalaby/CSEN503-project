@@ -189,6 +189,7 @@ function renderPage(markdown, pageNumber) {
                 commands.push(
                     `0 G 0.4 w ${x} ${bottom} ${width} ${rowHeight} re S`
                 );
+                commands.push('0 g');
                 addText(
                     cell,
                     rowIndex === 0 ? '/F2' : '/F1',
