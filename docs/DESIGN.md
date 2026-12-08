@@ -1,137 +1,168 @@
 # PulseChat design
 
-## Scope and runtime
+## 1. IP stack and application-layer protocols
 
-PulseChat runs a single Node.js server on a laptop and serves a browser client
-to devices on the same local network. HTTP serves the client, join page, and
-metrics page. WebSocket connections carry bidirectional application messages.
-The server binds to `0.0.0.0` on port 3000 by default; `PORT` can override it.
+- **Link/network:** Clients and server use the same local Wi-Fi or hotspot.
+  Clients address the server by LAN IPv4 address. HTTP and WebSocket traffic
+  bind to `0.0.0.0`; `/join` makes local QR codes for non-loopback IPv4
+  addresses.
+- **Transport:** TCP carries the persistent, bidirectional WebSocket
+  connections. The server handles concurrent clients independently and sends
+  a ping every four seconds; a connection that misses a pong is terminated
+  on the next heartbeat interval.
+- **Application:** Both wire formats carry the same envelope. JSON sends one
+  JSON object in each WebSocket message. The custom `pipe` format uses a
+  decimal UTF-8 byte length, colon, seven header fields separated by `|`, and
+  a JSON-encoded payload.
 
-The persistent store uses Node 22.5+'s built-in `node:sqlite` synchronous API.
-It creates `data/chat.sqlite` by default, enables foreign keys and WAL mode,
-and requests full synchronous commits. `DB_PATH` selects another database.
+Implemented client operations:
 
-## Connection lifecycle
+- `register`, `login`, `resume`: create an account, authenticate, or restore a
+  saved session.
+- `send`: submit a private or group message. `group_create` creates a fixed
+  group of at least three existing users.
 
-1. A browser opens a WebSocket and selects either `json` or `pipe` in the
-   connection URL.
-2. The server associates the selected protocol with that socket. Heartbeat
-   pings are sent every four seconds; a socket that missed its prior pong is
-   terminated without affecting other clients.
-3. The client registers, signs in, or resumes with a session token.
-4. On successful authentication, the server sends the account identity,
-   authorized message history, and current directory.
-5. If the connection drops, the browser reconnects and resumes its session.
-   The client resends locally queued message IDs; the server replays history
-   after authentication.
+Implemented server events:
 
-The server trusts the authenticated socket identity, not a client-supplied
-sender name. Message routing and group membership checks happen on the server.
+- `welcome`, `ready`, `error`: socket identification, successful
+  authentication, and rejected requests.
+- `history`, `directory`: authorized stored messages and available users or
+  groups; monitoring sockets do not receive either event.
+- `message`, `ack`, `group_created`: delivered message, persistence
+  acknowledgement, and new group identifier.
+- `connections`, `metrics`: authenticated messaging-client count for chat
+  clients; full traffic and connection snapshots for authenticated dashboard
+  monitoring sockets only.
 
-## Envelope and wire protocols
+Envelope fields:
 
-Both protocols represent the same fields:
+- `type`: operation or event name.
+- `id`: client message identifier, or the server socket identifier in
+  `welcome`.
+- `seq`: persistent SQLite message sequence; control messages use zero.
+- `sender`: authenticated message sender; the server does not trust a
+  client-supplied sender.
+- `recipient`: direct-message account; empty for group messages.
+- `groupId`: group destination; empty for direct messages.
+- `timestamp`: server epoch time in milliseconds.
+- `payload`: message text or operation-specific data.
 
-| Field | Purpose |
-| --- | --- |
-| `type` | Operation or event name |
-| `id` | Client message ID; server message ID for delivered messages |
-| `seq` | SQLite sequence for persisted messages, zero for control frames |
-| `sender` | Authenticated sender for delivered messages |
-| `recipient` | Direct-message destination, otherwise empty |
-| `groupId` | Group destination, otherwise empty |
-| `timestamp` | Server epoch timestamp in milliseconds |
-| `payload` | Text or operation-specific data |
+Compact JSON example:
 
-JSON encodes this as one object per WebSocket message. The custom `pipe`
-protocol encodes seven percent-escaped header values separated by pipes,
-followed by a pipe and a JSON payload. A decimal UTF-8 byte length and colon
-prefix the complete body. The decoder validates the byte count before parsing.
-WebSocket message boundaries remain authoritative; this custom length is part
-of the application protocol and is used for comparison and validation.
+```json
+{"type":"send","id":"msg-000001","seq":0,
+ "sender":"","recipient":"bob","groupId":"","timestamp":0,
+ "payload":"Hi | newline\n"}
+```
 
-## Authentication and storage
+Equivalent `pipe` body and length prefix:
 
-Usernames are normalized to lowercase and limited to letters, digits, and
-underscores. Passwords are checked against the configured length limits and
-stored as salted scrypt hashes. Session tokens are random values sent to the
-browser; only SHA-256 token digests are stored in SQLite.
+```text
+42:send|msg-000001|0||bob||0|"Hi | newline\n"
+```
 
-The database contains:
+The `pipe` encoder percent-escapes each header value (`|` becomes `%7C`) and
+JSON-encodes the payload, so header delimiters, newlines, and UTF-8 message
+text are preserved. The decoder validates the prefix against the complete
+body's UTF-8 byte length before parsing. WebSocket message boundaries remain
+the transport framing; the application prefix is an additional validation
+rule, not TCP framing.
 
-- `users`: account name, salt, and password hash.
-- `sessions`: token digest and account name.
-- `messages`: ordered message rows with a unique `(sender, id)` constraint.
-- `groups`: group identifiers and names.
-- `members`: group membership with a unique `(group, account)` pair.
+- JSON is easiest to inspect and parse but repeats object field names.
+- `pipe` is smaller in the measured sample, but requires custom header
+  splitting, percent decoding, numeric conversion, and byte-length checks.
+- Both formats use JSON payload encoding and preserve special characters;
+  benchmark frame sizes are application bytes, not total wire bytes.
 
-Direct messages store a recipient and no group ID. Group messages store a
-group ID and no direct recipient. A database check constraint enforces that
-exactly one destination is set. Foreign keys prevent references to unknown
-accounts or groups.
+<!-- PAGE BREAK -->
 
-## Routing, acknowledgement, and offline sync
+## 2. Additional features and reliability
 
-For a direct message, the server confirms the recipient exists. For a group
-message, it confirms that the sending account is a member. The message is
-persisted before the sender receives an acknowledgement. The unique sender/id
-constraint makes a retry idempotent: a retry with the same body and
-destination gets the original sequence acknowledgement without another
-broadcast; reusing an ID for different content is rejected.
+### Feature A: Registration and persistent storage
 
-The server sends live messages to connected sessions for the sender and
-authorized recipients. On login or resume it replays authorized rows in
-sequence order, so offline recipients can synchronize. The browser keeps an
-outbox in local storage until the server acknowledges each message and merges
-history/live events by sender and message ID.
+- **Purpose:** Users register, sign in, and resume sessions on another
+  browser/device. Authorized direct and group history is returned on
+  authentication.
+- **Design:** SQLite uses Node's built-in `node:sqlite`; `DB_PATH` selects the
+  database. Registration creates a random 16-byte salt and a 64-byte scrypt
+  password hash. Login derives and constant-time compares the supplied hash;
+  wrong passwords and unknown users are rejected.
+- **Sessions:** A random 32-byte token is returned to the browser. SQLite
+  stores only its SHA-256 digest. The server resumes the account from that
+  digest and returns all authorized stored messages in sequence order.
+- **Limitations:** No TLS, password reset, rate limiting, token expiry, or
+  server-side sign-out revocation. SQLite calls are synchronous, and history
+  is unpaginated.
 
-Groups include their creator and at least two other existing accounts.
-Membership is fixed after creation. Messages are stored once and routed to
-connected group members; offline group members receive them from history.
+### Feature B: Group chat
 
-## Metrics
+- **Purpose:** A user creates a named conversation with themselves and at
+  least two other existing accounts.
+- **Design:** The server validates every member and stores membership in one
+  SQLite transaction. Membership is fixed after creation. Before accepting a
+  group message, it checks that the sender is a member.
+- **Delivery:** One message row contains the `groupId` and is delivered to
+  connected members. Offline members receive it from authorized history.
+  Direct conversations use `recipient`; groups use `groupId`, keeping them
+  separate in the client.
+- **Limitations:** Membership cannot be edited and groups cannot be deleted.
 
-The server takes a one-second snapshot and sends it to authenticated sockets.
-The dashboard at `/dashboard` resumes using the browser's existing session.
-Metrics include:
+### Persistence, acknowledgement, and reconnect
 
-- currently authenticated WebSocket connections;
-- newly accepted messages per second;
-- accepted UTF-8 payload bytes per second; and
-- total accepted messages since this server process started.
+- A new message is committed before the sender receives `ack`. SQLite enforces
+  a unique `(sender, id)` constraint.
+- A retry with the same ID, body, and destination receives the original
+  sequence acknowledgement without a second insert or live broadcast. Reuse
+  with different content or destination is rejected.
+- The browser retains unacknowledged sends in local storage. After reconnect,
+  it resumes the session, retries queued IDs, and merges replayed history and
+  live traffic by sender and message ID. This is idempotent acceptance, not a
+  claim of network-level exactly-once delivery.
 
-Retries that do not insert a new row do not increase message or payload
-counters. Byte rates count payload bytes, not WebSocket/TCP/IP overhead.
+<!-- PAGE BREAK -->
 
-## LAN join page
+## 3. Performance evaluation
 
-The server enumerates non-loopback IPv4 interfaces and generates a QR code for
-each `http://address:port` URL using the local `qrcode` package. No address is
-sent to an external QR service. The page is available at `/join`. Virtual
-adapters can also appear; use the address reachable from the phone's network.
+### Experiment 1: End-to-end direct latency
 
-## Benchmark method
+JSON direct messaging is the baseline. Each sample starts at sender
+submission and ends when the remote recipient receives the message.
 
-`npm run benchmark` connects four authenticated clients using each protocol.
-For direct and group modes, it sends 25 messages with 256-byte payloads. Each
-sample measures from sender submission until all intended remote recipients
-observe the message, using Node's monotonic `performance.now()` clock. The
-report includes mean latency, p95 latency, and mean encoded envelope bytes.
-Group latency ends when the last of the three remote members has observed the
-message. The encoded-size metric is not a measurement of total wire bytes.
+### Experiment 2: JSON versus length-prefixed protocol
 
-The runner writes `benchmarks/results.json`; that generated file is ignored.
-No actual phone or Wi-Fi result is included in this repository. Measurements
-must be collected and described on the target hardware/network.
+Compare JSON/direct with `pipe`/direct under the same payload and client
+count. Encoded frame size is UTF-8 bytes of the application WebSocket message,
+excluding WebSocket, TCP/IP, and link-layer overhead.
 
-## Limits and failure boundaries
+### Experiment 3: Direct versus group delivery
 
-- No TLS, password reset, rate limiting, session expiry, or server-side
-  revocation on sign-out.
-- SQLite operations are synchronous and history currently replays all
-  authorized rows; this targets a small classroom demo.
-- Browser outbox data depends on local storage and can be removed by clearing
-  browser data.
-- Group membership cannot currently be edited or deleted.
-- LAN reachability depends on firewall and access-point client-isolation
-  settings; the QR code does not test reachability.
+Compare direct delivery to one remote client with group delivery to the three
+other members. Group completion is the time the last intended remote member
+receives the message.
+
+### Method and measured results
+
+- Run timestamp: 2026-12-08 22:30 UTC. Four benchmark clients and the server
+  ran on the same Windows 11 Home PC; loopback networking, no access point,
+  distance not applicable.
+- Hardware/software: Intel Core i7-10750H at 2.60 GHz, 12 logical CPUs,
+  17,083,187,200 bytes RAM, x64, Node.js v22.23.5.
+- Each row is 25 samples with a 256-byte ASCII payload. Mean and p95 are
+  measured end-to-end latency in milliseconds. Mean frame is encoded
+  application bytes.
+
+| Protocol | Mode | Clients | Samples | Payload | Mean ms | P95 ms | Frame B |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| JSON | Direct | 4 | 25 | 256 bytes | 1.229 | 2.045 | 418 |
+| JSON | Group | 4 | 25 | 256 bytes | 1.489 | 2.015 | 438 |
+| pipe | Direct | 4 | 25 | 256 bytes | 1.119 | 1.995 | 339 |
+| pipe | Group | 4 | 25 | 256 bytes | 1.151 | 1.577 | 359 |
+
+- In this run, `pipe` used 79 fewer encoded application bytes than JSON for
+  both modes. JSON/direct averaged 1.229 ms; `pipe`/direct averaged 1.119 ms.
+- Group delivery added 20 encoded bytes versus direct in each protocol. Mean
+  latency was 1.489 ms for JSON/group and 1.151 ms for `pipe`/group, with
+  three remote recipients instead of one.
+- These are loopback measurements from one computer, not Wi-Fi or phone
+  results. The small latency differences are specific to this run and do not
+  establish a general protocol performance advantage.

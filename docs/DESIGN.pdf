@@ -1,0 +1,270 @@
+%PDF-1.4
+% PulseChat design document
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R 10 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 5589 >>
+stream
+BT /F2 12 Tf 1 0 0 1 40.00 800.00 Tm (PulseChat design) Tj ET
+BT /F2 12 Tf 1 0 0 1 40.00 779.00 Tm (1. IP stack and application-layer protocols) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 762.00 Tm (- Link/network: Clients and server use the same local Wi-Fi or hotspot.) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 750.00 Tm (Clients address the server by LAN IPv4 address. HTTP and WebSocket traffic) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 738.00 Tm (bind to 0.0.0.0; /join makes local QR codes for non-loopback IPv4) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 726.00 Tm (addresses.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 714.00 Tm (- Transport: TCP carries the persistent, bidirectional WebSocket) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 702.00 Tm (connections. The server handles concurrent clients independently and sends) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 690.00 Tm (a ping every four seconds; a connection that misses a pong is terminated) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 678.00 Tm (on the next heartbeat interval.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 666.00 Tm (- Application: Both wire formats carry the same envelope. JSON sends one) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 654.00 Tm (JSON object in each WebSocket message. The custom pipe format uses a) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 642.00 Tm (decimal UTF-8 byte length, colon, seven header fields separated by |, and) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 630.00 Tm (a JSON-encoded payload.) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 615.00 Tm (Implemented client operations:) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 600.00 Tm (- register, login, resume: create an account, authenticate, or restore a) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 588.00 Tm (saved session.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 576.00 Tm (- send: submit a private or group message. group_create creates a fixed) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 564.00 Tm (group of at least three existing users.) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 549.00 Tm (Implemented server events:) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 534.00 Tm (- welcome, ready, error: socket identification, successful) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 522.00 Tm (authentication, and rejected requests.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 510.00 Tm (- history, directory: authorized stored messages and available users or) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 498.00 Tm (groups; monitoring sockets do not receive either event.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 486.00 Tm (- message, ack, group_created: delivered message, persistence) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 474.00 Tm (acknowledgement, and new group identifier.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 462.00 Tm (- connections, metrics: authenticated messaging-client count for chat) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 450.00 Tm (clients; full traffic and connection snapshots for authenticated dashboard) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 438.00 Tm (monitoring sockets only.) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 423.00 Tm (Envelope fields:) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 408.00 Tm (- type: operation or event name.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 396.00 Tm (- id: client message identifier, or the server socket identifier in) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 384.00 Tm (welcome.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 372.00 Tm (- seq: persistent SQLite message sequence; control messages use zero.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 360.00 Tm (- sender: authenticated message sender; the server does not trust a) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 348.00 Tm (client-supplied sender.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 336.00 Tm (- recipient: direct-message account; empty for group messages.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 324.00 Tm (- groupId: group destination; empty for direct messages.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 312.00 Tm (- timestamp: server epoch time in milliseconds.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 300.00 Tm (- payload: message text or operation-specific data.) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 285.00 Tm (Compact JSON example:) Tj ET
+BT /F3 11 Tf 1 0 0 1 48.00 267.00 Tm ({"type":"send","id":"msg-000001","seq":0,) Tj ET
+BT /F3 11 Tf 1 0 0 1 48.00 255.00 Tm ("sender":"","recipient":"bob","groupId":"","timestamp":0,) Tj ET
+BT /F3 11 Tf 1 0 0 1 48.00 243.00 Tm ("payload":"Hi | newline\\n"}) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 225.00 Tm (Equivalent pipe body and length prefix:) Tj ET
+BT /F3 11 Tf 1 0 0 1 48.00 207.00 Tm (42:send|msg-000001|0||bob||0|"Hi | newline\\n") Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 189.00 Tm (The pipe encoder percent-escapes each header value \(| becomes %7C\) and) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 177.00 Tm (JSON-encodes the payload, so header delimiters, newlines, and UTF-8 message) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 165.00 Tm (text are preserved. The decoder validates the prefix against the complete) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 153.00 Tm (body's UTF-8 byte length before parsing. WebSocket message boundaries remain) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 141.00 Tm (the transport framing; the application prefix is an additional validation) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 129.00 Tm (rule, not TCP framing.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 114.00 Tm (- JSON is easiest to inspect and parse but repeats object field names.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 102.00 Tm (- pipe is smaller in the measured sample, but requires custom header) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 90.00 Tm (splitting, percent decoding, numeric conversion, and byte-length checks.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 78.00 Tm (- Both formats use JSON payload encoding and preserve special characters;) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 66.00 Tm (benchmark frame sizes are application bytes, not total wire bytes.) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 9 0 R >>
+endobj
+9 0 obj
+<< /Length 3763 >>
+stream
+BT /F2 12 Tf 1 0 0 1 40.00 795.00 Tm (2. Additional features and reliability) Tj ET
+BT /F2 11 Tf 1 0 0 1 40.00 777.00 Tm (Feature A: Registration and persistent storage) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 762.00 Tm (- Purpose: Users register, sign in, and resume sessions on another) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 750.00 Tm (browser/device. Authorized direct and group history is returned on) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 738.00 Tm (authentication.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 726.00 Tm (- Design: SQLite uses Node's built-in node:sqlite; DB_PATH selects the) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 714.00 Tm (database. Registration creates a random 16-byte salt and a 64-byte scrypt) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 702.00 Tm (password hash. Login derives and constant-time compares the supplied hash;) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 690.00 Tm (wrong passwords and unknown users are rejected.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 678.00 Tm (- Sessions: A random 32-byte token is returned to the browser. SQLite) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 666.00 Tm (stores only its SHA-256 digest. The server resumes the account from that) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 654.00 Tm (digest and returns all authorized stored messages in sequence order.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 642.00 Tm (- Limitations: No TLS, password reset, rate limiting, token expiry, or) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 630.00 Tm (server-side sign-out revocation. SQLite calls are synchronous, and history) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 618.00 Tm (is unpaginated.) Tj ET
+BT /F2 11 Tf 1 0 0 1 40.00 602.00 Tm (Feature B: Group chat) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 587.00 Tm (- Purpose: A user creates a named conversation with themselves and at) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 575.00 Tm (least two other existing accounts.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 563.00 Tm (- Design: The server validates every member and stores membership in one) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 551.00 Tm (SQLite transaction. Membership is fixed after creation. Before accepting a) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 539.00 Tm (group message, it checks that the sender is a member.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 527.00 Tm (- Delivery: One message row contains the groupId and is delivered to) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 515.00 Tm (connected members. Offline members receive it from authorized history.) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 503.00 Tm (Direct conversations use recipient; groups use groupId, keeping them) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 491.00 Tm (separate in the client.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 479.00 Tm (- Limitations: Membership cannot be edited and groups cannot be deleted.) Tj ET
+BT /F2 11 Tf 1 0 0 1 40.00 463.00 Tm (Persistence, acknowledgement, and reconnect) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 448.00 Tm (- A new message is committed before the sender receives ack. SQLite enforces) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 436.00 Tm (a unique \(sender, id\) constraint.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 424.00 Tm (- A retry with the same ID, body, and destination receives the original) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 412.00 Tm (sequence acknowledgement without a second insert or live broadcast. Reuse) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 400.00 Tm (with different content or destination is rejected.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 388.00 Tm (- The browser retains unacknowledged sends in local storage. After reconnect,) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 376.00 Tm (it resumes the session, retries queued IDs, and merges replayed history and) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 364.00 Tm (live traffic by sender and message ID. This is idempotent acceptance, not a) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 352.00 Tm (claim of network-level exactly-once delivery.) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 11 0 R >>
+endobj
+11 0 obj
+<< /Length 6427 >>
+stream
+BT /F2 12 Tf 1 0 0 1 40.00 795.00 Tm (3. Performance evaluation) Tj ET
+BT /F2 11 Tf 1 0 0 1 40.00 777.00 Tm (Experiment 1: End-to-end direct latency) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 762.00 Tm (JSON direct messaging is the baseline. Each sample starts at sender) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 750.00 Tm (submission and ends when the remote recipient receives the message.) Tj ET
+BT /F2 11 Tf 1 0 0 1 40.00 734.00 Tm (Experiment 2: JSON versus length-prefixed protocol) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 719.00 Tm (Compare JSON/direct with pipe/direct under the same payload and client) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 707.00 Tm (count. Encoded frame size is UTF-8 bytes of the application WebSocket message,) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 695.00 Tm (excluding WebSocket, TCP/IP, and link-layer overhead.) Tj ET
+BT /F2 11 Tf 1 0 0 1 40.00 679.00 Tm (Experiment 3: Direct versus group delivery) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 664.00 Tm (Compare direct delivery to one remote client with group delivery to the three) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 652.00 Tm (other members. Group completion is the time the last intended remote member) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 640.00 Tm (receives the message.) Tj ET
+BT /F2 11 Tf 1 0 0 1 40.00 624.00 Tm (Method and measured results) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 609.00 Tm (- Run timestamp: 2026-12-08 22:30 UTC. Four benchmark clients and the server) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 597.00 Tm (ran on the same Windows 11 Home PC; loopback networking, no access point,) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 585.00 Tm (distance not applicable.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 573.00 Tm (- Hardware/software: Intel Core i7-10750H at 2.60 GHz, 12 logical CPUs,) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 561.00 Tm (17,083,187,200 bytes RAM, x64, Node.js v22.23.5.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 549.00 Tm (- Each row is 25 samples with a 256-byte ASCII payload. Mean and p95 are) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 537.00 Tm (measured end-to-end latency in milliseconds. Mean frame is encoded) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 525.00 Tm (application bytes.) Tj ET
+0.92 g 40 490 62 18 re f
+0 G 0.4 w 40 490 62 18 re S
+BT /F2 11 Tf 1 0 0 1 44.00 495.00 Tm (Protocol) Tj ET
+0.92 g 102 490 52 18 re f
+0 G 0.4 w 102 490 52 18 re S
+BT /F2 11 Tf 1 0 0 1 106.00 495.00 Tm (Mode) Tj ET
+0.92 g 154 490 52 18 re f
+0 G 0.4 w 154 490 52 18 re S
+BT /F2 11 Tf 1 0 0 1 158.00 495.00 Tm (Clients) Tj ET
+0.92 g 206 490 58 18 re f
+0 G 0.4 w 206 490 58 18 re S
+BT /F2 11 Tf 1 0 0 1 210.00 495.00 Tm (Samples) Tj ET
+0.92 g 264 490 60 18 re f
+0 G 0.4 w 264 490 60 18 re S
+BT /F2 11 Tf 1 0 0 1 268.00 495.00 Tm (Payload) Tj ET
+0.92 g 324 490 62 18 re f
+0 G 0.4 w 324 490 62 18 re S
+BT /F2 11 Tf 1 0 0 1 328.00 495.00 Tm (Mean ms) Tj ET
+0.92 g 386 490 58 18 re f
+0 G 0.4 w 386 490 58 18 re S
+BT /F2 11 Tf 1 0 0 1 390.00 495.00 Tm (P95 ms) Tj ET
+0.92 g 444 490 80 18 re f
+0 G 0.4 w 444 490 80 18 re S
+BT /F2 11 Tf 1 0 0 1 448.00 495.00 Tm (Frame B) Tj ET
+0 G 0.4 w 40 472 62 18 re S
+BT /F1 11 Tf 1 0 0 1 44.00 477.00 Tm (JSON) Tj ET
+0 G 0.4 w 102 472 52 18 re S
+BT /F1 11 Tf 1 0 0 1 106.00 477.00 Tm (Direct) Tj ET
+0 G 0.4 w 154 472 52 18 re S
+BT /F1 11 Tf 1 0 0 1 158.00 477.00 Tm (4) Tj ET
+0 G 0.4 w 206 472 58 18 re S
+BT /F1 11 Tf 1 0 0 1 210.00 477.00 Tm (25) Tj ET
+0 G 0.4 w 264 472 60 18 re S
+BT /F1 11 Tf 1 0 0 1 268.00 477.00 Tm (256 bytes) Tj ET
+0 G 0.4 w 324 472 62 18 re S
+BT /F1 11 Tf 1 0 0 1 328.00 477.00 Tm (1.229) Tj ET
+0 G 0.4 w 386 472 58 18 re S
+BT /F1 11 Tf 1 0 0 1 390.00 477.00 Tm (2.045) Tj ET
+0 G 0.4 w 444 472 80 18 re S
+BT /F1 11 Tf 1 0 0 1 448.00 477.00 Tm (418) Tj ET
+0 G 0.4 w 40 454 62 18 re S
+BT /F1 11 Tf 1 0 0 1 44.00 459.00 Tm (JSON) Tj ET
+0 G 0.4 w 102 454 52 18 re S
+BT /F1 11 Tf 1 0 0 1 106.00 459.00 Tm (Group) Tj ET
+0 G 0.4 w 154 454 52 18 re S
+BT /F1 11 Tf 1 0 0 1 158.00 459.00 Tm (4) Tj ET
+0 G 0.4 w 206 454 58 18 re S
+BT /F1 11 Tf 1 0 0 1 210.00 459.00 Tm (25) Tj ET
+0 G 0.4 w 264 454 60 18 re S
+BT /F1 11 Tf 1 0 0 1 268.00 459.00 Tm (256 bytes) Tj ET
+0 G 0.4 w 324 454 62 18 re S
+BT /F1 11 Tf 1 0 0 1 328.00 459.00 Tm (1.489) Tj ET
+0 G 0.4 w 386 454 58 18 re S
+BT /F1 11 Tf 1 0 0 1 390.00 459.00 Tm (2.015) Tj ET
+0 G 0.4 w 444 454 80 18 re S
+BT /F1 11 Tf 1 0 0 1 448.00 459.00 Tm (438) Tj ET
+0 G 0.4 w 40 436 62 18 re S
+BT /F1 11 Tf 1 0 0 1 44.00 441.00 Tm (pipe) Tj ET
+0 G 0.4 w 102 436 52 18 re S
+BT /F1 11 Tf 1 0 0 1 106.00 441.00 Tm (Direct) Tj ET
+0 G 0.4 w 154 436 52 18 re S
+BT /F1 11 Tf 1 0 0 1 158.00 441.00 Tm (4) Tj ET
+0 G 0.4 w 206 436 58 18 re S
+BT /F1 11 Tf 1 0 0 1 210.00 441.00 Tm (25) Tj ET
+0 G 0.4 w 264 436 60 18 re S
+BT /F1 11 Tf 1 0 0 1 268.00 441.00 Tm (256 bytes) Tj ET
+0 G 0.4 w 324 436 62 18 re S
+BT /F1 11 Tf 1 0 0 1 328.00 441.00 Tm (1.119) Tj ET
+0 G 0.4 w 386 436 58 18 re S
+BT /F1 11 Tf 1 0 0 1 390.00 441.00 Tm (1.995) Tj ET
+0 G 0.4 w 444 436 80 18 re S
+BT /F1 11 Tf 1 0 0 1 448.00 441.00 Tm (339) Tj ET
+0 G 0.4 w 40 418 62 18 re S
+BT /F1 11 Tf 1 0 0 1 44.00 423.00 Tm (pipe) Tj ET
+0 G 0.4 w 102 418 52 18 re S
+BT /F1 11 Tf 1 0 0 1 106.00 423.00 Tm (Group) Tj ET
+0 G 0.4 w 154 418 52 18 re S
+BT /F1 11 Tf 1 0 0 1 158.00 423.00 Tm (4) Tj ET
+0 G 0.4 w 206 418 58 18 re S
+BT /F1 11 Tf 1 0 0 1 210.00 423.00 Tm (25) Tj ET
+0 G 0.4 w 264 418 60 18 re S
+BT /F1 11 Tf 1 0 0 1 268.00 423.00 Tm (256 bytes) Tj ET
+0 G 0.4 w 324 418 62 18 re S
+BT /F1 11 Tf 1 0 0 1 328.00 423.00 Tm (1.151) Tj ET
+0 G 0.4 w 386 418 58 18 re S
+BT /F1 11 Tf 1 0 0 1 390.00 423.00 Tm (1.577) Tj ET
+0 G 0.4 w 444 418 80 18 re S
+BT /F1 11 Tf 1 0 0 1 448.00 423.00 Tm (359) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 405.00 Tm (- In this run, pipe used 79 fewer encoded application bytes than JSON for) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 393.00 Tm (both modes. JSON/direct averaged 1.229 ms; pipe/direct averaged 1.119 ms.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 381.00 Tm (- Group delivery added 20 encoded bytes versus direct in each protocol. Mean) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 369.00 Tm (latency was 1.489 ms for JSON/group and 1.151 ms for pipe/group, with) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 357.00 Tm (three remote recipients instead of one.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 345.00 Tm (- These are loopback measurements from one computer, not Wi-Fi or phone) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 333.00 Tm (results. The small latency differences are specific to this run and do not) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 321.00 Tm (establish a general protocol performance advantage.) Tj ET
+endstream
+endobj
+xref
+0 12
+0000000000 65535 f 
+0000000037 00000 n 
+0000000086 00000 n 
+0000000156 00000 n 
+0000000226 00000 n 
+0000000301 00000 n 
+0000000369 00000 n 
+0000000515 00000 n 
+0000006155 00000 n 
+0000006301 00000 n 
+0000010115 00000 n 
+0000010263 00000 n 
+trailer
+<< /Size 12 /Root 1 0 R >>
+startxref
+16742
+%%EOF

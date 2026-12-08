@@ -66,9 +66,12 @@ output are ignored by Git.
 - LAN address discovery and QR-code generation performed locally by the
   server.
 
-See [docs/DESIGN.md](docs/DESIGN.md) for the architecture,
+See the required [three-page design PDF](docs/DESIGN.pdf) and its
+[Markdown source](docs/DESIGN.md) for the architecture,
 [docs/DEFENSE.md](docs/DEFENSE.md) for oral-defense notes, and
 [docs/DEMO.md](docs/DEMO.md) for a demonstration checklist.
+Regenerate the PDF with `node docs/generate-design-pdf.js`; the script checks
+the page count and 11-12 pt text sizes.
 
 ## Tests
 
