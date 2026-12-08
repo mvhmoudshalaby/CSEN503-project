@@ -231,6 +231,14 @@ test('authentication, private/group routing, retries, and restart sync', {
         ]);
         assert.equal(aliceCopy.payload, directText);
         assert.equal(bobCopy.sender, 'alice');
+        await assert.rejects(
+            dashboard.waitFor(
+                'message',
+                message => message.id === directId,
+                100
+            ),
+            /Timed out waiting for message/
+        );
         const trafficMetrics = await dashboard.waitFor(
             'metrics',
             message => message.payload.totalMessages === 1

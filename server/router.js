@@ -256,7 +256,7 @@ async function route(socket, message, context) {
         metrics.record(Buffer.byteLength(message.payload));
 
         for (const client of context.sockets) {
-            if (targetNames.includes(client.user)) {
+            if (!client.isMonitor && targetNames.includes(client.user)) {
                 context.send(client, acceptedMessage);
             }
         }
