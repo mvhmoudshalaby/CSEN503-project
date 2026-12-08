@@ -5,6 +5,16 @@ const fs = require('fs');
 const path = require('path');
 const QRCode = require('qrcode');
 
+const { isSupportedNode } = require('./runtime');
+
+if (!isSupportedNode()) {
+    console.error(
+        `PulseChat requires Node.js 22.5 or newer for node:sqlite. ` +
+        `Installed version: ${process.version}.`
+    );
+    process.exit(1);
+}
+
 const setupWebSockets = require('./connections');
 
 const PORT = Number(process.env.PORT || 3000);

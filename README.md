@@ -9,8 +9,11 @@ messages, and stores accounts and messages in SQLite.
 
 ## Requirements
 
-- Node.js 22.5 or newer
+- Node.js 22.5 or newer (required for the built-in `node:sqlite` module)
 - npm
+
+Node.js 22 LTS is recommended; the project was verified with Node.js
+v22.23.5. Check the installed version with `node -v`.
 
 SQLite uses Node's built-in `node:sqlite` API. No native SQLite compiler or
 third-party database service is required.
