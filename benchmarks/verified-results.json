@@ -1,0 +1,57 @@
+{
+  "generatedAt": "2026-12-08T22:30:10.823Z",
+  "hardware": {
+    "nodeVersion": "v22.23.5",
+    "platform": "win32",
+    "architecture": "x64",
+    "cpuModel": "Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz",
+    "logicalCpuCount": 12,
+    "memoryBytes": 17083187200
+  },
+  "networkConditions": "Loopback; server and four clients on the same Windows 11 Home PC; Intel Core i7-10750H; Node.js v22.23.5",
+  "distanceFromAccessPoint": "Not applicable (loopback)",
+  "latencyMethod": "From sender submission until all intended remote recipient(s) receive the message; group completion waits for the last remote member.",
+  "frameSizeMethod": "UTF-8 bytes of the encoded application WebSocket message; excludes WebSocket, TCP/IP, and link-layer overhead.",
+  "runs": [
+    {
+      "protocol": "json",
+      "messagingMode": "direct",
+      "clientCount": 4,
+      "sampleCount": 25,
+      "payloadSizeBytes": 256,
+      "meanLatencyMs": 1.229,
+      "p95LatencyMs": 2.045,
+      "meanEncodedFrameBytes": 418
+    },
+    {
+      "protocol": "json",
+      "messagingMode": "group",
+      "clientCount": 4,
+      "sampleCount": 25,
+      "payloadSizeBytes": 256,
+      "meanLatencyMs": 1.489,
+      "p95LatencyMs": 2.015,
+      "meanEncodedFrameBytes": 438
+    },
+    {
+      "protocol": "pipe",
+      "messagingMode": "direct",
+      "clientCount": 4,
+      "sampleCount": 25,
+      "payloadSizeBytes": 256,
+      "meanLatencyMs": 1.119,
+      "p95LatencyMs": 1.995,
+      "meanEncodedFrameBytes": 339
+    },
+    {
+      "protocol": "pipe",
+      "messagingMode": "group",
+      "clientCount": 4,
+      "sampleCount": 25,
+      "payloadSizeBytes": 256,
+      "meanLatencyMs": 1.151,
+      "p95LatencyMs": 1.577,
+      "meanEncodedFrameBytes": 359
+    }
+  ]
+}

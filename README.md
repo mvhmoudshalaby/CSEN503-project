@@ -79,25 +79,43 @@ persistence.
 
 ## Benchmark runner
 
-Start the server with a separate test database, then run:
+Start the server with an isolated database in one PowerShell window:
 
 ```powershell
-npm run benchmark -- ws://127.0.0.1:3000 "loopback, same computer"
+$env:PORT = '3001'
+$env:DB_PATH = "$env:TEMP\pulsechat-benchmark.sqlite"
+npm start
 ```
 
-For a real LAN run, substitute the server's LAN address and describe the
-actual conditions, for example:
+Run the four-client benchmark from another PowerShell window:
 
 ```powershell
-npm run benchmark -- ws://192.168.1.20:3000 "Wi-Fi, 2 m from access point"
+npm run benchmark -- ws://127.0.0.1:3001 "Loopback; same computer" "Not applicable (loopback)"
 ```
 
-The runner uses four clients, 25 messages per protocol/mode, 256-byte payloads,
-and reports direct/group delivery latency plus encoded frame size. It creates
-test accounts and messages in the connected server's database, so use an
-isolated database. Output is written to the ignored file
-`benchmarks/results.json`. The benchmark is a measurement tool, not a result:
-record only measurements collected on the actual device and network.
+For a Wi-Fi run, start the isolated server on one laptop and use its LAN IP
+from the other laptop. Replace the sample network band and distance with the
+conditions actually measured:
+
+```powershell
+$env:PORT = '3001'
+$env:DB_PATH = "$env:TEMP\pulsechat-wifi-benchmark.sqlite"
+npm start
+```
+
+```powershell
+npm run benchmark -- ws://192.168.1.20:3001 "Wi-Fi; server laptop and benchmark laptop; 5 GHz" "3 m from access point"
+```
+
+The runner uses four clients, 25 samples per protocol/mode, and a 256-byte
+payload. Latency runs from sender submission until the intended remote
+recipient(s) receive the message; group completion waits for the last remote
+member. Encoded frame size is UTF-8 bytes for the application WebSocket
+message, not total TCP/IP wire bytes. The runner creates accounts/messages in
+the connected server's database, so keep `DB_PATH` isolated. Its latest output
+is written to ignored `benchmarks/results.json`. The verified loopback data is
+preserved in [benchmarks/verified-results.json](benchmarks/verified-results.json);
+it is not a physical Wi-Fi or phone measurement.
 
 ## Security and verification limits
 

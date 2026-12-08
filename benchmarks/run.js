@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 const { randomUUID } = require('node:crypto');
 const { performance } = require('node:perf_hooks');
 const { createPeer } = require('../tests/peer');
@@ -10,7 +11,9 @@ const clientCount = 4;
 const payload = 'x'.repeat(256);
 const url = (process.argv[2] || 'ws://127.0.0.1:3000')
     .replace(/\/+$/, '');
-const condition = process.argv[3] || 'loopback';
+const networkConditions = process.argv[3] ||
+    'Loopback; server and clients on the same computer';
+const distanceFromAccessPoint = process.argv[4] || null;
 const peers = [];
 
 function average(values) {
@@ -77,26 +80,44 @@ async function runMode(protocol, mode, clients, names, groupId) {
 
     return {
         protocol: protocol,
-        mode: mode,
-        clients: clientCount,
-        samples: sampleCount,
-        payloadBytes: Buffer.byteLength(payload),
-        condition: condition,
-        meanMs: Number(average(latencies).toFixed(3)),
-        p95Ms: Number(percentile(latencies, 0.95).toFixed(3)),
-        meanFrameBytes: Number(average(frameSizes).toFixed(2))
+        messagingMode: mode,
+        clientCount: clientCount,
+        sampleCount: sampleCount,
+        payloadSizeBytes: Buffer.byteLength(payload),
+        meanLatencyMs: Number(average(latencies).toFixed(3)),
+        p95LatencyMs: Number(percentile(latencies, 0.95).toFixed(3)),
+        meanEncodedFrameBytes: Number(average(frameSizes).toFixed(2))
     };
 }
 
 async function main() {
-    const results = [];
+    const cpuInfo = os.cpus();
+    const results = {
+        generatedAt: new Date().toISOString(),
+        hardware: {
+            nodeVersion: process.version,
+            platform: process.platform,
+            architecture: process.arch,
+            cpuModel: cpuInfo[0].model,
+            logicalCpuCount: cpuInfo.length,
+            memoryBytes: os.totalmem()
+        },
+        networkConditions: networkConditions,
+        distanceFromAccessPoint: distanceFromAccessPoint,
+        latencyMethod: 'From sender submission until all intended remote ' +
+            'recipient(s) receive the message; group completion waits for the ' +
+            'last remote member.',
+        frameSizeMethod: 'UTF-8 bytes of the encoded application WebSocket ' +
+            'message; excludes WebSocket, TCP/IP, and link-layer overhead.',
+        runs: []
+    };
 
     try {
         for (const protocol of ['json', 'pipe']) {
             const setup = await createClients(protocol);
 
             for (const mode of ['direct', 'group']) {
-                results.push(await runMode(
+                results.runs.push(await runMode(
                     protocol,
                     mode,
                     setup.clients,
@@ -117,7 +138,7 @@ async function main() {
 
     const resultsPath = path.join(__dirname, 'results.json');
     fs.writeFileSync(resultsPath, `${JSON.stringify(results, null, 2)}\n`);
-    console.table(results);
+    console.table(results.runs);
     console.log(`Results written to ${resultsPath}`);
 }
 
