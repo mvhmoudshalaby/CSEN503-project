@@ -1,86 +1,89 @@
 # Oral defense notes
 
-## What does the application do?
+## One-minute explanation
 
-PulseChat is a small client/server messaging system for a laptop and browser
-clients on a shared local network. It uses WebSockets for live traffic,
-SQLite for durable accounts and messages, and a browser client for private and
-group conversations.
+> PulseChat is a browser-based messaging system for clients on the same local
+> network. HTTP serves the client, while TCP WebSockets carry concurrent,
+> bidirectional messages. Each message uses a shared envelope that can be
+> encoded as JSON or as a UTF-8 length-prefixed pipe format. The server
+> authenticates users, checks private recipients or group membership, and
+> stores each accepted message in SQLite before acknowledging it. A unique
+> sender/message ID makes retries idempotent. If a client reconnects, it
+> resumes its session and merges saved history with queued messages. The
+> dashboard uses a separately authenticated monitoring socket, so it is
+> excluded from the messaging-client count and receives no chat history or
+> message payloads. The measurements in the design PDF are loopback results,
+> not physical Wi-Fi benchmarks.
 
-## Why use WebSockets?
+## Short answers to likely questions
 
-HTTP is used to load the pages and static assets. After the WebSocket upgrade,
-the same TCP connection can carry messages in both directions without polling.
-Each client has an independent socket. Ping/pong heartbeats detect dead
-connections; a missed pong closes that socket, not the whole server.
+### Why use WebSockets?
 
-## What is the difference between the two protocols?
+HTTP loads the pages and static files. WebSockets keep one TCP connection open
+for bidirectional delivery without polling. A four-second ping/pong heartbeat
+terminates an unresponsive socket without stopping the server.
 
-JSON carries a self-describing envelope. The `pipe` variant sends seven
-percent-escaped header fields and a JSON payload, preceded by the body's
-decimal UTF-8 byte length. It validates that length before decoding. WebSocket
-already supplies message boundaries, so the custom length is an application
-protocol feature, not a replacement for TCP or WebSocket framing.
+### Why implement two application protocols?
 
-## How is a message routed?
+JSON is self-describing and easy to inspect. The custom protocol percent-
+escapes seven header values and JSON-encodes the payload after a decimal
+UTF-8 byte length. It is smaller in the recorded sample but needs more
+custom parsing and validation. WebSocket still supplies message boundaries.
 
-The server takes the sender identity from the authenticated socket. It checks
-the direct recipient exists, or checks group membership, before it stores and
-routes the message. It does not trust a sender field supplied by the browser.
-
-## How are passwords and sessions stored?
+### How are passwords and sessions handled?
 
 Registration creates a random salt and derives a password hash with scrypt.
-The browser receives a random session token, but SQLite stores only its
-SHA-256 digest. After reconnect, the browser sends its token and the server
-restores the account identity.
+Wrong passwords are rejected. The browser receives a random session token;
+SQLite stores only its SHA-256 digest. The server resumes an account from the
+digest.
 
-## How do acknowledgements prevent duplicates?
+### How does retry deduplication work?
 
-Each client message has an ID. SQLite enforces uniqueness on `(sender, id)`.
-The server commits a new row before acknowledging it. If the browser retries
-after a lost acknowledgement, the server checks that body and destination
-match, returns the original sequence number, and does not broadcast the row
-again. This is idempotent acceptance; it is not a claim that the network can
-deliver exactly once.
+SQLite has a unique `(sender, id)` constraint. The server commits before
+sending `ack`. A retry with the same body and destination receives the
+original sequence number without another insert or live delivery. Reusing the
+ID for different content is rejected; this does not promise exactly-once
+network delivery.
 
-## What happens while a recipient is offline?
+### How does group delivery work?
 
-The sender's browser keeps unacknowledged messages in local storage. Once a
-connection is restored, the client resumes its session and resends those
-message IDs. Recipients receive persisted history after login/reconnect, and
-the UI deduplicates history and live events by sender and ID.
+The server validates that the sender belongs to the group, stores one row, and
+sends it to connected members. Offline members receive the message from
+authorized history after reconnect. Direct and group conversations are
+separated by `recipient` and `groupId`.
 
-## How do groups work?
+### What do the metrics mean?
 
-The creator and at least two other existing accounts become members in one
-SQLite transaction. The server checks membership before accepting a group
-message. It stores one row and fans it out to connected members; offline
-members receive that row in their history. Membership is fixed in this
-version.
+The dashboard reports authenticated messaging sockets separately from
+authenticated monitoring sockets. Message and byte rates count newly
+accepted messages and UTF-8 payload bytes, not retries or TCP/IP wire bytes.
+The total resets when the server restarts.
 
-## What do the metrics mean?
+## Limitations to state explicitly
 
-The server sends one-second snapshots to authenticated sockets. Active means
-authenticated WebSocket connections. Message and byte rates count newly
-accepted messages and UTF-8 payload bytes, not retries or network overhead.
-The total is process-local and resets when the server restarts.
+- LAN traffic is unencrypted; there is no TLS, password reset, or rate limit.
+- Session tokens do not expire and are not revoked by sign-out.
+- SQLite is synchronous and history replay is unpaginated.
+- Group membership is fixed after creation.
+- Browser outbox data depends on local storage.
+- Physical phone reachability and real Wi-Fi measurements still require
+  verification on the demonstration devices and network.
 
-## How is performance compared?
+## Implementation references
 
-The runner uses four clients and 25 messages per protocol/mode, each with a
-256-byte payload. It measures from send submission to observation by all
-remote recipients with a monotonic clock, then reports mean and p95 latency
-and encoded envelope size. A group sample waits for all three other group
-members. Real Wi-Fi results must be collected on the actual devices; loopback
-measurements are not a substitute.
-
-## What are the security and testing limits?
-
-The demo has no TLS, token expiry, token revocation, or rate limiting. Traffic
-on the LAN is unencrypted, so use a trusted private network and disposable
-passwords. The automated tests exercise protocols, persistence, routing,
-retries, groups, restart synchronization, metrics, and HTTP assets. Physical
-phone connectivity and real Wi-Fi benchmark measurements remain to be
-verified.
-
+- WebSocket paths, client counts, heartbeat, and monitoring snapshots:
+  [server/connections.js](../server/connections.js#L23).
+- Authentication and the monitoring-only resume route:
+  [server/router.js](../server/router.js#L40).
+- Salted scrypt and session-token digest:
+  [server/auth.js](../server/auth.js#L46).
+- SQLite message uniqueness and history:
+  [storage/database.js](../storage/database.js#L39).
+- Client reconnect and session resume:
+  [client/connection.js](../client/connection.js#L13) and
+  [client/connection.js](../client/connection.js#L30).
+- Accepted-message metrics:
+  [metrics/metrics.js](../metrics/metrics.js#L12).
+- Benchmark methodology and measured values:
+  [docs/DESIGN.md](./DESIGN.md#L124) and
+  [benchmarks/verified-results.json](../benchmarks/verified-results.json#L1).
