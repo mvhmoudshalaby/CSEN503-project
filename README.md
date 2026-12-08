@@ -109,6 +109,6 @@ remain to be verified with the target devices and network.
 
 ## Development
 
-This is a single-developer project. Changes are kept in staged Git commits;
-the repository history preserves the original project commits and the
-subsequent integration milestones.
+PulseChat is developed for the CSEN 503 Computer Networks course. The
+repository is organized into functional modules, with Git commits documenting
+implementation milestones, fixes, testing, and documentation updates.

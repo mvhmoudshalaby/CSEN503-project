@@ -84,7 +84,3 @@ retries, groups, restart synchronization, metrics, and HTTP assets. Physical
 phone connectivity and real Wi-Fi benchmark measurements remain to be
 verified.
 
-## Who developed it?
-
-This is a single-developer project. The commit history records functional
-integration milestones; it does not assign work to a fictional team.
