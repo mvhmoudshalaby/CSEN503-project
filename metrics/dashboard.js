@@ -5,7 +5,7 @@ let reconnectTimer;
 
 function connect() {
     const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    socket = new WebSocket(`${scheme}//${location.host}/?protocol=json`);
+    socket = new WebSocket(`${scheme}//${location.host}/metrics?protocol=json`);
     status.textContent = 'Connecting';
 
     socket.onopen = () => {
@@ -30,8 +30,10 @@ function connect() {
             status.dataset.state = 'connected';
             notice.textContent = 'Receiving live server snapshots.';
         } else if (message.type === 'metrics') {
-            document.getElementById('activeConnections').textContent =
-                message.payload.activeConnections;
+            document.getElementById('activeMessagingConnections').textContent =
+                message.payload.activeMessagingConnections;
+            document.getElementById('monitoringConnections').textContent =
+                message.payload.monitoringConnections;
             document.getElementById('messagesPerSecond').textContent =
                 message.payload.messagesPerSecond;
             document.getElementById('payloadBytesPerSecond').textContent =

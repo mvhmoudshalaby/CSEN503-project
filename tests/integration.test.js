@@ -75,7 +75,7 @@ async function stopServer(processHandle) {
 }
 
 test('authentication, private/group routing, retries, and restart sync', {
-    timeout: 30000
+    timeout: 45000
 }, async () => {
     const directory = fs.mkdtempSync(
         path.join(os.tmpdir(), 'pulsechat-integration-')
@@ -86,8 +86,8 @@ test('authentication, private/group routing, retries, and restart sync', {
     const url = `ws://127.0.0.1:${port}`;
     let server;
 
-    async function open(protocol) {
-        const peer = await createPeer(url, protocol);
+    async function open(protocol, pathname = '/') {
+        const peer = await createPeer(url, protocol, pathname);
         peers.push(peer);
         return peer;
     }
@@ -139,11 +139,73 @@ test('authentication, private/group routing, retries, and restart sync', {
         const carol = await register('carol', 'json');
         const dave = await register('dave', 'pipe');
 
-        const activeMetrics = await alice.peer.waitFor(
+        await dave.peer.close();
+        const dashboard = await open('json', '/metrics');
+        dashboard.send('resume', { token: alice.token });
+        const dashboardReady = await dashboard.waitFor('ready');
+        assert.equal(dashboardReady.payload.name, 'alice');
+        assert.equal(dashboardReady.payload.token, undefined);
+        assert.equal(
+            dashboard.inbox.some(message =>
+                ['history', 'directory'].includes(message.type)
+            ),
+            false
+        );
+
+        const activeMetrics = await dashboard.waitFor(
             'metrics',
-            message => message.payload.activeConnections === 4
+            message =>
+                message.payload.activeMessagingConnections === 3 &&
+                message.payload.monitoringConnections === 1
         );
         assert.equal(activeMetrics.payload.totalMessages, 0);
+
+        const laptop = await open('json');
+        laptop.send('resume', { token: dave.token });
+        await laptop.waitFor('ready');
+        await laptop.waitFor('history');
+        await laptop.waitFor('directory');
+        dave.peer = laptop;
+        const laptopMetrics = await dashboard.waitFor(
+            'metrics',
+            message => message.payload.activeMessagingConnections === 4
+        );
+        assert.equal(laptopMetrics.payload.monitoringConnections, 1);
+
+        dashboard.send('send', 'monitor message must be rejected', {
+            id: 'monitor-message-0001',
+            recipient: 'bob'
+        });
+        assert.match(
+            (await dashboard.waitFor('error')).payload.message,
+            /cannot send messaging operations/
+        );
+
+        const unauthenticatedMonitor = await open('json', '/metrics');
+        unauthenticatedMonitor.send('login', {
+            name: 'alice',
+            password: 'secret123'
+        });
+        assert.match(
+            (await unauthenticatedMonitor.waitFor('error')).payload.message,
+            /must resume an existing session/
+        );
+        await unauthenticatedMonitor.close();
+
+        const unresponsivePeer = await open('json');
+        unresponsivePeer.socket._autoPong = false;
+        const heartbeatStartedAt = Date.now();
+        await new Promise((resolve, reject) => {
+            const timer = setTimeout(
+                () => reject(new Error('Heartbeat did not close the peer')),
+                10000
+            );
+            unresponsivePeer.socket.once('close', () => {
+                clearTimeout(timer);
+                resolve();
+            });
+        });
+        assert.ok(Date.now() - heartbeatStartedAt <= 10000);
 
         const wrongPassword = await open('json');
         wrongPassword.send('login', {
@@ -169,7 +231,7 @@ test('authentication, private/group routing, retries, and restart sync', {
         ]);
         assert.equal(aliceCopy.payload, directText);
         assert.equal(bobCopy.sender, 'alice');
-        const trafficMetrics = await alice.peer.waitFor(
+        const trafficMetrics = await dashboard.waitFor(
             'metrics',
             message => message.payload.totalMessages === 1
         );

@@ -61,8 +61,8 @@ output are ignored by Git.
 - Private and group conversations with SQLite persistence, application
   acknowledgements, retry deduplication, and offline history synchronization.
 - Browser outbox storage, automatic reconnect, and responsive mobile layouts.
-- Authenticated live metrics for active sessions and newly accepted message
-  traffic.
+- Authenticated live metrics distinguish messaging clients from dashboard
+  monitors and report newly accepted message traffic.
 - LAN address discovery and QR-code generation performed locally by the
   server.
 

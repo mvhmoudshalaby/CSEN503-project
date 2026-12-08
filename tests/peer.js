@@ -1,8 +1,8 @@
 const WebSocket = require('ws');
 const { decode, encode, frame } = require('../protocols/codec');
 
-async function createPeer(url, protocol) {
-    const socket = new WebSocket(`${url}/?protocol=${protocol}`);
+async function createPeer(url, protocol, pathname = '/') {
+    const socket = new WebSocket(`${url}${pathname}?protocol=${protocol}`);
     const inbox = [];
     const waiters = [];
 

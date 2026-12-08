@@ -9,11 +9,12 @@ function record(payloadBytes) {
     totalMessages += 1;
 }
 
-function snapshot(activeConnections) {
+function snapshot(activeMessagingConnections, monitoringConnections) {
     const now = Date.now();
     const elapsedSeconds = Math.max(now - intervalStartedAt, 1) / 1000;
     const result = {
-        activeConnections: activeConnections,
+        activeMessagingConnections: activeMessagingConnections,
+        monitoringConnections: monitoringConnections,
         messagesPerSecond: Number(
             (intervalMessages / elapsedSeconds).toFixed(2)
         ),

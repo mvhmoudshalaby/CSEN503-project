@@ -28,7 +28,7 @@ function sendDirectory(sockets, send) {
     ).all().map(row => row.name);
 
     for (const socket of sockets) {
-        if (socket.user) {
+        if (socket.user && !socket.isMonitor) {
             send(socket, frame('directory', {
                 users: users,
                 groups: groupsForUser(socket.user)
@@ -40,6 +40,12 @@ function sendDirectory(sockets, send) {
 async function route(socket, message, context) {
     if (!message || typeof message.type !== 'string') {
         throw new RequestError('Invalid message envelope');
+    }
+
+    if (socket.isMonitor && !socket.user && message.type !== 'resume') {
+        throw new RequestError(
+            'Monitoring connections must resume an existing session'
+        );
     }
 
     if (['register', 'login', 'resume'].includes(message.type)) {
@@ -64,17 +70,32 @@ async function route(socket, message, context) {
             }
 
             socket.user = result.name;
+            if (socket.isMonitor) {
+                context.send(socket, frame('ready', {
+                    name: result.name
+                }));
+                context.onAuthenticated();
+                return;
+            }
+
             context.send(socket, frame('ready', result));
             context.send(socket, frame(
                 'history',
                 history(socket.user).map(messageFromRow)
             ));
             sendDirectory(context.sockets, context.send);
+            context.onAuthenticated();
         } finally {
             socket.authenticating = false;
         }
 
         return;
+    }
+
+    if (socket.isMonitor) {
+        throw new RequestError(
+            'Monitoring connections cannot send messaging operations'
+        );
     }
 
     if (!socket.user) {

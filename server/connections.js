@@ -19,31 +19,46 @@ function setupWebSockets(server) {
         }
     }
 
-    // Encode separately because each client may use a different protocol.
-    function broadcast(message) {
-        for (const client of wss.clients) {
-            send(client, message);
-        }
-    }
-
-    // Update the active connection count
+    // Keep messaging-client counts separate from dashboard connections.
     function updateConnections() {
         const count = [...wss.clients].filter(
-            client => client.readyState === WebSocket.OPEN
+            client =>
+                client.readyState === WebSocket.OPEN &&
+                client.user &&
+                !client.isMonitor
+        ).length;
+        const monitoringCount = [...wss.clients].filter(
+            client =>
+                client.readyState === WebSocket.OPEN &&
+                client.user &&
+                client.isMonitor
         ).length;
 
-        console.log(`Active connections: ${count}`);
+        console.log(
+            `Active messaging clients: ${count}; ` +
+            `monitoring connections: ${monitoringCount}`
+        );
 
-        broadcast(frame('connections', { count: count }));
+        const message = frame('connections', { count: count });
+        for (const client of wss.clients) {
+            if (!client.isMonitor) {
+                send(client, message);
+            }
+        }
     }
 
     // Handle new clients
     wss.on('connection', (socket, request) => {
+        const connectionUrl = new URL(request.url, 'http://localhost');
+        const isMonitor = connectionUrl.pathname === '/metrics';
 
-        const requestedProtocol = new URL(
-            request.url,
-            'http://localhost'
-        ).searchParams.get('protocol') || 'json';
+        if (!isMonitor && connectionUrl.pathname !== '/') {
+            socket.close(1008, 'Unsupported WebSocket path');
+            return;
+        }
+
+        const requestedProtocol =
+            connectionUrl.searchParams.get('protocol') || 'json';
 
         if (!['json', 'pipe'].includes(requestedProtocol)) {
             socket.close(1008, 'Unsupported protocol');
@@ -53,6 +68,7 @@ function setupWebSockets(server) {
         socket.id = randomUUID();
         socket.isAlive = true;
         socket.protocolName = requestedProtocol;
+        socket.isMonitor = isMonitor;
 
         console.log(`Client connected: ${socket.id}`);
 
@@ -67,7 +83,8 @@ function setupWebSockets(server) {
                 const message = decode(data, socket.protocolName);
                 handle(socket, message, {
                     sockets: wss.clients,
-                    send: send
+                    send: send,
+                    onAuthenticated: updateConnections
                 });
 
             } catch (error) {
@@ -89,8 +106,9 @@ function setupWebSockets(server) {
             console.log('Socket error:', error.message);
         });
 
-        // Inform the client of its temporary identity
-        send(socket, frame('welcome', { id: socket.id }));
+        if (!socket.isMonitor) {
+            send(socket, frame('welcome', { id: socket.id }));
+        }
 
         updateConnections();
     });
@@ -112,16 +130,28 @@ function setupWebSockets(server) {
     }, 4000);
 
     const metricsTimer = setInterval(() => {
-        const activeConnections = [...wss.clients].filter(
-            socket => socket.readyState === WebSocket.OPEN && socket.user
+        const activeMessagingConnections = [...wss.clients].filter(
+            socket =>
+                socket.readyState === WebSocket.OPEN &&
+                socket.user &&
+                !socket.isMonitor
+        ).length;
+        const monitoringConnections = [...wss.clients].filter(
+            socket =>
+                socket.readyState === WebSocket.OPEN &&
+                socket.user &&
+                socket.isMonitor
         ).length;
         const snapshot = frame(
             'metrics',
-            metrics.snapshot(activeConnections)
+            metrics.snapshot(
+                activeMessagingConnections,
+                monitoringConnections
+            )
         );
 
         for (const client of wss.clients) {
-            if (client.user) {
+            if (client.user && client.isMonitor) {
                 send(client, snapshot);
             }
         }
