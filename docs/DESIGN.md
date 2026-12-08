@@ -12,8 +12,8 @@
   on the next heartbeat interval.
 - **Application:** Both wire formats carry the same envelope. JSON sends one
   JSON object in each WebSocket message. The custom `pipe` format uses a
-  decimal UTF-8 byte length, colon, seven header fields separated by `|`, and
-  a JSON-encoded payload.
+  decimal UTF-8 byte length, colon, seven header fields delimited by `|`, then
+  another `|` and a JSON-encoded payload.
 
 Implemented client operations:
 
@@ -142,9 +142,9 @@ receives the message.
 
 ### Method and measured results
 
-- Run timestamp: 2026-12-08 22:30 UTC. Four benchmark clients and the server
-  ran on the same Windows 11 Home PC; loopback networking, no access point,
-  distance not applicable.
+- Run timestamp: 2026-12-08 22:44 UTC. Four benchmark clients and the server
+  ran on the same Windows 11 Home 10.0.26300 PC; loopback networking, no
+  access point, distance not applicable.
 - Hardware/software: Intel Core i7-10750H at 2.60 GHz, 12 logical CPUs,
   17,083,187,200 bytes RAM, x64, Node.js v22.23.5.
 - Each row is 25 samples with a 256-byte ASCII payload. Mean and p95 are
@@ -153,15 +153,15 @@ receives the message.
 
 | Protocol | Mode | Clients | Samples | Payload | Mean ms | P95 ms | Frame B |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| JSON | Direct | 4 | 25 | 256 bytes | 1.229 | 2.045 | 418 |
-| JSON | Group | 4 | 25 | 256 bytes | 1.489 | 2.015 | 438 |
-| pipe | Direct | 4 | 25 | 256 bytes | 1.119 | 1.995 | 339 |
-| pipe | Group | 4 | 25 | 256 bytes | 1.151 | 1.577 | 359 |
+| JSON | Direct | 4 | 25 | 256 bytes | 1.196 | 1.886 | 418 |
+| JSON | Group | 4 | 25 | 256 bytes | 1.219 | 1.860 | 438 |
+| pipe | Direct | 4 | 25 | 256 bytes | 1.135 | 1.483 | 339 |
+| pipe | Group | 4 | 25 | 256 bytes | 1.180 | 1.716 | 359 |
 
 - In this run, `pipe` used 79 fewer encoded application bytes than JSON for
-  both modes. JSON/direct averaged 1.229 ms; `pipe`/direct averaged 1.119 ms.
+  both modes. JSON/direct averaged 1.196 ms; `pipe`/direct averaged 1.135 ms.
 - Group delivery added 20 encoded bytes versus direct in each protocol. Mean
-  latency was 1.489 ms for JSON/group and 1.151 ms for `pipe`/group, with
+  latency was 1.219 ms for JSON/group and 1.180 ms for `pipe`/group, with
   three remote recipients instead of one.
 - These are loopback measurements from one computer, not Wi-Fi or phone
   results. The small latency differences are specific to this run and do not

@@ -19,7 +19,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 7 0 R >>
 endobj
 7 0 obj
-<< /Length 5589 >>
+<< /Length 5604 >>
 stream
 BT /F2 12 Tf 1 0 0 1 40.00 800.00 Tm (PulseChat design) Tj ET
 BT /F2 12 Tf 1 0 0 1 40.00 779.00 Tm (1. IP stack and application-layer protocols) Tj ET
@@ -33,8 +33,8 @@ BT /F1 11 Tf 1 0 0 1 40.00 690.00 Tm (a ping every four seconds; a connection th
 BT /F1 11 Tf 1 0 0 1 40.00 678.00 Tm (on the next heartbeat interval.) Tj ET
 BT /F1 11 Tf 1 0 0 1 48.00 666.00 Tm (- Application: Both wire formats carry the same envelope. JSON sends one) Tj ET
 BT /F1 11 Tf 1 0 0 1 40.00 654.00 Tm (JSON object in each WebSocket message. The custom pipe format uses a) Tj ET
-BT /F1 11 Tf 1 0 0 1 40.00 642.00 Tm (decimal UTF-8 byte length, colon, seven header fields separated by |, and) Tj ET
-BT /F1 11 Tf 1 0 0 1 40.00 630.00 Tm (a JSON-encoded payload.) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 642.00 Tm (decimal UTF-8 byte length, colon, seven header fields delimited by |, then) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 630.00 Tm (another | and a JSON-encoded payload.) Tj ET
 BT /F1 11 Tf 1 0 0 1 40.00 615.00 Tm (Implemented client operations:) Tj ET
 BT /F1 11 Tf 1 0 0 1 48.00 600.00 Tm (- register, login, resume: create an account, authenticate, or restore a) Tj ET
 BT /F1 11 Tf 1 0 0 1 40.00 588.00 Tm (saved session.) Tj ET
@@ -128,7 +128,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 11 0 R >>
 endobj
 11 0 obj
-<< /Length 6427 >>
+<< /Length 6438 >>
 stream
 BT /F2 12 Tf 1 0 0 1 40.00 795.00 Tm (3. Performance evaluation) Tj ET
 BT /F2 11 Tf 1 0 0 1 40.00 777.00 Tm (Experiment 1: End-to-end direct latency) Tj ET
@@ -143,9 +143,9 @@ BT /F1 11 Tf 1 0 0 1 40.00 664.00 Tm (Compare direct delivery to one remote clie
 BT /F1 11 Tf 1 0 0 1 40.00 652.00 Tm (other members. Group completion is the time the last intended remote member) Tj ET
 BT /F1 11 Tf 1 0 0 1 40.00 640.00 Tm (receives the message.) Tj ET
 BT /F2 11 Tf 1 0 0 1 40.00 624.00 Tm (Method and measured results) Tj ET
-BT /F1 11 Tf 1 0 0 1 48.00 609.00 Tm (- Run timestamp: 2026-12-08 22:30 UTC. Four benchmark clients and the server) Tj ET
-BT /F1 11 Tf 1 0 0 1 40.00 597.00 Tm (ran on the same Windows 11 Home PC; loopback networking, no access point,) Tj ET
-BT /F1 11 Tf 1 0 0 1 40.00 585.00 Tm (distance not applicable.) Tj ET
+BT /F1 11 Tf 1 0 0 1 48.00 609.00 Tm (- Run timestamp: 2026-12-08 22:44 UTC. Four benchmark clients and the server) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 597.00 Tm (ran on the same Windows 11 Home 10.0.26300 PC; loopback networking, no) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 585.00 Tm (access point, distance not applicable.) Tj ET
 BT /F1 11 Tf 1 0 0 1 48.00 573.00 Tm (- Hardware/software: Intel Core i7-10750H at 2.60 GHz, 12 logical CPUs,) Tj ET
 BT /F1 11 Tf 1 0 0 1 40.00 561.00 Tm (17,083,187,200 bytes RAM, x64, Node.js v22.23.5.) Tj ET
 BT /F1 11 Tf 1 0 0 1 48.00 549.00 Tm (- Each row is 25 samples with a 256-byte ASCII payload. Mean and p95 are) Tj ET
@@ -186,9 +186,9 @@ BT /F1 11 Tf 1 0 0 1 210.00 477.00 Tm (25) Tj ET
 0 G 0.4 w 264 472 60 18 re S
 BT /F1 11 Tf 1 0 0 1 268.00 477.00 Tm (256 bytes) Tj ET
 0 G 0.4 w 324 472 62 18 re S
-BT /F1 11 Tf 1 0 0 1 328.00 477.00 Tm (1.229) Tj ET
+BT /F1 11 Tf 1 0 0 1 328.00 477.00 Tm (1.196) Tj ET
 0 G 0.4 w 386 472 58 18 re S
-BT /F1 11 Tf 1 0 0 1 390.00 477.00 Tm (2.045) Tj ET
+BT /F1 11 Tf 1 0 0 1 390.00 477.00 Tm (1.886) Tj ET
 0 G 0.4 w 444 472 80 18 re S
 BT /F1 11 Tf 1 0 0 1 448.00 477.00 Tm (418) Tj ET
 0 G 0.4 w 40 454 62 18 re S
@@ -202,9 +202,9 @@ BT /F1 11 Tf 1 0 0 1 210.00 459.00 Tm (25) Tj ET
 0 G 0.4 w 264 454 60 18 re S
 BT /F1 11 Tf 1 0 0 1 268.00 459.00 Tm (256 bytes) Tj ET
 0 G 0.4 w 324 454 62 18 re S
-BT /F1 11 Tf 1 0 0 1 328.00 459.00 Tm (1.489) Tj ET
+BT /F1 11 Tf 1 0 0 1 328.00 459.00 Tm (1.219) Tj ET
 0 G 0.4 w 386 454 58 18 re S
-BT /F1 11 Tf 1 0 0 1 390.00 459.00 Tm (2.015) Tj ET
+BT /F1 11 Tf 1 0 0 1 390.00 459.00 Tm (1.860) Tj ET
 0 G 0.4 w 444 454 80 18 re S
 BT /F1 11 Tf 1 0 0 1 448.00 459.00 Tm (438) Tj ET
 0 G 0.4 w 40 436 62 18 re S
@@ -218,9 +218,9 @@ BT /F1 11 Tf 1 0 0 1 210.00 441.00 Tm (25) Tj ET
 0 G 0.4 w 264 436 60 18 re S
 BT /F1 11 Tf 1 0 0 1 268.00 441.00 Tm (256 bytes) Tj ET
 0 G 0.4 w 324 436 62 18 re S
-BT /F1 11 Tf 1 0 0 1 328.00 441.00 Tm (1.119) Tj ET
+BT /F1 11 Tf 1 0 0 1 328.00 441.00 Tm (1.135) Tj ET
 0 G 0.4 w 386 436 58 18 re S
-BT /F1 11 Tf 1 0 0 1 390.00 441.00 Tm (1.995) Tj ET
+BT /F1 11 Tf 1 0 0 1 390.00 441.00 Tm (1.483) Tj ET
 0 G 0.4 w 444 436 80 18 re S
 BT /F1 11 Tf 1 0 0 1 448.00 441.00 Tm (339) Tj ET
 0 G 0.4 w 40 418 62 18 re S
@@ -234,15 +234,15 @@ BT /F1 11 Tf 1 0 0 1 210.00 423.00 Tm (25) Tj ET
 0 G 0.4 w 264 418 60 18 re S
 BT /F1 11 Tf 1 0 0 1 268.00 423.00 Tm (256 bytes) Tj ET
 0 G 0.4 w 324 418 62 18 re S
-BT /F1 11 Tf 1 0 0 1 328.00 423.00 Tm (1.151) Tj ET
+BT /F1 11 Tf 1 0 0 1 328.00 423.00 Tm (1.180) Tj ET
 0 G 0.4 w 386 418 58 18 re S
-BT /F1 11 Tf 1 0 0 1 390.00 423.00 Tm (1.577) Tj ET
+BT /F1 11 Tf 1 0 0 1 390.00 423.00 Tm (1.716) Tj ET
 0 G 0.4 w 444 418 80 18 re S
 BT /F1 11 Tf 1 0 0 1 448.00 423.00 Tm (359) Tj ET
 BT /F1 11 Tf 1 0 0 1 48.00 405.00 Tm (- In this run, pipe used 79 fewer encoded application bytes than JSON for) Tj ET
-BT /F1 11 Tf 1 0 0 1 40.00 393.00 Tm (both modes. JSON/direct averaged 1.229 ms; pipe/direct averaged 1.119 ms.) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 393.00 Tm (both modes. JSON/direct averaged 1.196 ms; pipe/direct averaged 1.135 ms.) Tj ET
 BT /F1 11 Tf 1 0 0 1 48.00 381.00 Tm (- Group delivery added 20 encoded bytes versus direct in each protocol. Mean) Tj ET
-BT /F1 11 Tf 1 0 0 1 40.00 369.00 Tm (latency was 1.489 ms for JSON/group and 1.151 ms for pipe/group, with) Tj ET
+BT /F1 11 Tf 1 0 0 1 40.00 369.00 Tm (latency was 1.219 ms for JSON/group and 1.180 ms for pipe/group, with) Tj ET
 BT /F1 11 Tf 1 0 0 1 40.00 357.00 Tm (three remote recipients instead of one.) Tj ET
 BT /F1 11 Tf 1 0 0 1 48.00 345.00 Tm (- These are loopback measurements from one computer, not Wi-Fi or phone) Tj ET
 BT /F1 11 Tf 1 0 0 1 40.00 333.00 Tm (results. The small latency differences are specific to this run and do not) Tj ET
@@ -259,12 +259,12 @@ xref
 0000000301 00000 n 
 0000000369 00000 n 
 0000000515 00000 n 
-0000006155 00000 n 
-0000006301 00000 n 
-0000010115 00000 n 
-0000010263 00000 n 
+0000006170 00000 n 
+0000006316 00000 n 
+0000010130 00000 n 
+0000010278 00000 n 
 trailer
 << /Size 12 /Root 1 0 R >>
 startxref
-16742
+16768
 %%EOF

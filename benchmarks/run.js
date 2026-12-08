@@ -86,7 +86,9 @@ async function runMode(protocol, mode, clients, names, groupId) {
         payloadSizeBytes: Buffer.byteLength(payload),
         meanLatencyMs: Number(average(latencies).toFixed(3)),
         p95LatencyMs: Number(percentile(latencies, 0.95).toFixed(3)),
-        meanEncodedFrameBytes: Number(average(frameSizes).toFixed(2))
+        meanEncodedFrameBytes: Number(average(frameSizes).toFixed(2)),
+        latencySamplesMs: latencies,
+        encodedFrameBytesSamples: frameSizes
     };
 }
 
@@ -138,7 +140,11 @@ async function main() {
 
     const resultsPath = path.join(__dirname, 'results.json');
     fs.writeFileSync(resultsPath, `${JSON.stringify(results, null, 2)}\n`);
-    console.table(results.runs);
+    console.table(results.runs.map(({
+        latencySamplesMs,
+        encodedFrameBytesSamples,
+        ...summary
+    }) => summary));
     console.log(`Results written to ${resultsPath}`);
 }
 
